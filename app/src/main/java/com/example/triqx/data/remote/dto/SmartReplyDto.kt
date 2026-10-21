@@ -11,7 +11,10 @@ data class SmartReplyRequest(
     @SerializedName("replyStyle") val replyStyle: String = "concise",
     @SerializedName("additionalPrompt") val additionalPrompt: String? = null,
     @SerializedName("replyCount") val replyCount: Int = 3,
-    @SerializedName("messages") val messages: List<ReplyMessageDto>
+    @SerializedName("messages") val messages: List<ReplyMessageDto>,
+    // The phone's clock and timezone, so the backend can make the prompt time-aware.
+    @SerializedName("clientNow") val clientNow: Long = System.currentTimeMillis(),
+    @SerializedName("timeZone") val timeZone: String = java.util.TimeZone.getDefault().id
 )
 
 /**

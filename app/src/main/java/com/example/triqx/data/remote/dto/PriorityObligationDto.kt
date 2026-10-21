@@ -13,7 +13,11 @@ data class ExtractObligationsRequest(
     @SerializedName("conversationTitle")
     val conversationTitle: String,
     @SerializedName("messages")
-    val messages: List<ReplyMessageDto>
+    val messages: List<ReplyMessageDto>,
+    @SerializedName("clientNow")
+    val clientNow: Long = System.currentTimeMillis(),
+    @SerializedName("timeZone")
+    val timeZone: String = java.util.TimeZone.getDefault().id
 )
 
 /**
