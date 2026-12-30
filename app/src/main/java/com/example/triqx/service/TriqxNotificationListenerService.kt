@@ -33,6 +33,16 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+internal val NON_MESSAGE_CATEGORIES = setOf(
+    Notification.CATEGORY_CALL,
+    Notification.CATEGORY_MISSED_CALL,
+    Notification.CATEGORY_PROGRESS,
+    Notification.CATEGORY_SERVICE,
+    Notification.CATEGORY_TRANSPORT,
+    Notification.CATEGORY_ALARM,
+    Notification.CATEGORY_ERROR
+)
+
 /**
  * Service responsible for intercepting system notifications.
  * Automatically persists reply actions to ReplyActionStore (L1 RAM + L2 Disk),
@@ -285,6 +295,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
         if (sbn.packageName == applicationContext.packageName) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (sbn.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0) return
+        if (sbn.notification.category in NON_MESSAGE_CATEGORIES) return
 
         val notification = sbn.notification
         val packageName = sbn.packageName
