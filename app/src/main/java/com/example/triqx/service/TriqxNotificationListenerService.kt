@@ -283,6 +283,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
         }
         if (sbn.packageName == applicationContext.packageName) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (sbn.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0) return
 
         val notification = sbn.notification
         val packageName = sbn.packageName
