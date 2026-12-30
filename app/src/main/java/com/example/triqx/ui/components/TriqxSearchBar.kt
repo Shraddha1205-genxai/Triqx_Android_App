@@ -1,5 +1,6 @@
 package com.example.triqx.ui.components
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -58,14 +59,14 @@ fun TriqxSearchBar(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = TriqxIcons.ArrowBack,
                         contentDescription = "Back",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
                 Icon(
-                    imageVector = Icons.Default.Search,
+                    imageVector = TriqxIcons.Search,
                     contentDescription = "Search",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
@@ -101,7 +102,7 @@ fun TriqxSearchBar(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Clear,
+                        imageVector = TriqxIcons.Clear,
                         contentDescription = "Clear search",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)

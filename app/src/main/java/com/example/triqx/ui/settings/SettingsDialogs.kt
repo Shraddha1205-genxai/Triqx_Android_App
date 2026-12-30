@@ -1,5 +1,6 @@
 package com.example.triqx.ui.settings
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -198,7 +199,7 @@ fun ManageEmailAccountDialog(
                     modifier = Modifier.align(Alignment.Start)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.DeleteOutline,
+                        imageVector = TriqxIcons.DeleteOutline,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )

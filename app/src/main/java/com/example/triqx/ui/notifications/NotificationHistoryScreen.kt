@@ -1,5 +1,6 @@
 package com.example.triqx.ui.notifications
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -28,7 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.ui.components.AppIcon
-import com.example.triqx.ui.components.TriqxSearchBar
+import com.example.triqx.ui.components.DockedSearchBar
+import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.theme.Dimens
 import java.text.SimpleDateFormat
 import java.util.*
@@ -63,6 +65,7 @@ fun NotificationHistoryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -70,31 +73,6 @@ fun NotificationHistoryScreen(
                 .statusBarsPadding()
                 .padding(top = Dimens.ScreenTopPadding)
         ) {
-            // Google Floating Search Bar Pill
-            TriqxSearchBar(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                placeholder = "Search debug stream...",
-                onNavigateBack = onNavigateBack,
-                trailingContent = {
-                    Surface(
-                        modifier = Modifier.size(34.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "${notifications.size}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-            )
-
             // Subheader
             Row(
                 modifier = Modifier
@@ -116,7 +94,7 @@ fun NotificationHistoryScreen(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            Icons.Default.Delete,
+                            TriqxIcons.Delete,
                             contentDescription = "Clear All",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp)
@@ -139,7 +117,7 @@ fun NotificationHistoryScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            Icons.Default.NotificationsActive,
+                            TriqxIcons.NotificationsActive,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(22.dp)
@@ -180,8 +158,7 @@ fun NotificationHistoryScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 80.dp)
+                        .padding(bottom = 70.dp)
                         .offset(y = (-16).dp)
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
@@ -197,7 +174,7 @@ fun NotificationHistoryScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.NotificationsActive,
+                                    TriqxIcons.NotificationsActive,
                                     contentDescription = null,
                                     modifier = Modifier.size(36.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -227,8 +204,7 @@ fun NotificationHistoryScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 80.dp)
+                        .padding(bottom = 70.dp)
                         .offset(y = (-16).dp)
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
@@ -242,7 +218,7 @@ fun NotificationHistoryScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 80.dp)
+                    contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = dockedSearchBarClearance())
                 ) {
                     items(filteredNotifications, key = { it.id }) { item ->
                         GoogleNotificationItem(
@@ -254,6 +230,31 @@ fun NotificationHistoryScreen(
                 }
             }
         }
+
+        // Search bar docked on top of the bottom navigation bar, with the log count on the right
+        DockedSearchBar(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            placeholder = "Search debug stream...",
+            trailingContent = {
+                Surface(
+                    modifier = Modifier.size(34.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${notifications.size}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+        )
+      }
     }
 }
 
@@ -347,7 +348,7 @@ fun GoogleNotificationItem(
 
             IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                 Icon(
-                    Icons.Default.Delete,
+                    TriqxIcons.Delete,
                     contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(16.dp)

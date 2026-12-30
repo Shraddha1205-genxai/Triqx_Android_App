@@ -22,8 +22,10 @@ appauth = "0.11.1"
 securityCrypto = "1.1.0-alpha06"
 playServicesAuth = "21.3.0"
 aicore = "0.0.1-exp01"
+iconsLucide = "2.2.1"
 
 [libraries]
+composables-icons-lucide = { group = "com.composables", name = "icons-lucide-android", version.ref = "iconsLucide" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

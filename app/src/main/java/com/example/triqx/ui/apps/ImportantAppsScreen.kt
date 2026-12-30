@@ -1,5 +1,6 @@
 package com.example.triqx.ui.apps
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -64,7 +65,7 @@ fun ImportantAppsScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Important App", modifier = Modifier.size(26.dp))
+                    Icon(TriqxIcons.Add, contentDescription = "Add Important App", modifier = Modifier.size(26.dp))
                 }
             }
         }
@@ -125,7 +126,7 @@ fun ImportantAppsScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.Apps,
+                                    TriqxIcons.Apps,
                                     contentDescription = null,
                                     modifier = Modifier.size(36.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -154,7 +155,7 @@ fun ImportantAppsScreen(
                             shape = Dimens.SquircleShape,
                             modifier = Modifier.height(46.dp)
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
+                            Icon(TriqxIcons.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Add Apps", fontWeight = FontWeight.Bold)
                         }
@@ -269,7 +270,7 @@ fun ImportantAppsScreen(
                             selected = isCustomStyle,
                             onClick = { isCustomStyle = true },
                             leadingIcon = {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Icon(TriqxIcons.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                             },
                             label = { Text("Custom", style = MaterialTheme.typography.bodySmall) }
                         )
@@ -408,7 +409,7 @@ fun GoogleAppCard(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                Icons.Default.Tune,
+                                TriqxIcons.Tune,
                                 contentDescription = null,
                                 modifier = Modifier.size(11.dp),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer
@@ -435,7 +436,7 @@ fun GoogleAppCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.SmartToy,
+                                    TriqxIcons.SmartToy,
                                     contentDescription = null,
                                     modifier = Modifier.size(12.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -455,7 +456,7 @@ fun GoogleAppCard(
 
             IconButton(onClick = onEditPrompt, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    imageVector = Icons.Default.Tune,
+                    imageVector = TriqxIcons.Tune,
                     contentDescription = "Configure AI Reply",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
@@ -464,7 +465,7 @@ fun GoogleAppCard(
 
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    Icons.Default.Delete,
+                    TriqxIcons.Delete,
                     contentDescription = "Remove App",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -529,7 +530,7 @@ fun AppSelectionScreen(
                 title = { Text("Select Important Apps", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(TriqxIcons.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -541,7 +542,7 @@ fun AppSelectionScreen(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(TriqxIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Save (${selectedPackages.size})", fontWeight = FontWeight.Bold)
                     }
@@ -569,7 +570,7 @@ fun AppSelectionScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                             .height(50.dp)
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null)
+                        Icon(TriqxIcons.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Save Selection (${selectedPackages.size} Apps)", fontWeight = FontWeight.Bold)
                     }
@@ -617,7 +618,7 @@ fun AppSelectionScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        Icons.Default.Forum,
+                                        TriqxIcons.Forum,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
@@ -671,7 +672,7 @@ fun AppSelectionScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        Icons.Default.Apps,
+                                        TriqxIcons.Apps,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(20.dp)

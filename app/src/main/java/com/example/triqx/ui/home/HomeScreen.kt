@@ -1,5 +1,6 @@
 package com.example.triqx.ui.home
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -38,6 +39,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import com.example.triqx.ui.components.DockedSearchBar
+import com.example.triqx.ui.components.dockedSearchBarClearance
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +54,7 @@ import com.example.triqx.ui.components.TriqxSearchBar
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.notifications.Conversation
 import com.example.triqx.ui.notifications.NotificationViewModel
-import java.text.SimpleDateFormat
+import com.example.triqx.ui.components.ChatTime
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -195,6 +198,7 @@ fun HomeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -227,7 +231,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.DeleteSweep,
+                                    TriqxIcons.DeleteSweep,
                                     contentDescription = "Clear All",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
@@ -241,21 +245,6 @@ fun HomeScreen(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(Dimens.SpacingNano))
-
-            // Google Drive Style Floating Search Bar Pill
-            TriqxSearchBar(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                placeholder = "Search in Triqx",
-                contentPadding = PaddingValues(
-                    start = Dimens.SpacingStandard,
-                    end = Dimens.SpacingStandard,
-                    top = Dimens.SpacingNano,
-                    bottom = Dimens.SpacingNano
-                )
-            )
 
             // App Filter Chips (App-wise filter: All, WhatsApp, Gmail, etc. with most recent first)
             if (availableAppFilters.isNotEmpty()) {
@@ -298,7 +287,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            Icons.Default.NotificationsActive,
+                            TriqxIcons.NotificationsActive,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(22.dp)
@@ -340,8 +329,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 80.dp)
+                        .padding(bottom = 70.dp)
                         .offset(y = (-16).dp)
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
@@ -357,7 +345,7 @@ fun HomeScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.NotificationsActive,
+                                    TriqxIcons.NotificationsActive,
                                     contentDescription = null,
                                     modifier = Modifier.size(36.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -394,7 +382,7 @@ fun HomeScreen(
                                     .weight(1f)
                                     .height(46.dp)
                             ) {
-                                Icon(Icons.Default.Contacts, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(TriqxIcons.Contacts, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Contacts", fontWeight = FontWeight.SemiBold)
                             }
@@ -405,7 +393,7 @@ fun HomeScreen(
                                     .weight(1f)
                                     .height(46.dp)
                             ) {
-                                Icon(Icons.Default.Grid3x3, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(TriqxIcons.Grid3x3, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Apps", fontWeight = FontWeight.SemiBold)
                             }
@@ -417,8 +405,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 80.dp)
+                        .padding(bottom = 70.dp)
                         .offset(y = (-16).dp)
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
@@ -458,7 +445,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = Dimens.SpacingNano,
-                        bottom = 100.dp
+                        bottom = dockedSearchBarClearance()
                     )
                 ) {
                     items(
@@ -487,6 +474,16 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Search bar docked on top of the bottom navigation bar
+        if (groups.isNotEmpty()) {
+            DockedSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search in Triqx"
+            )
+        }
+      }
     }
 
     // Clear Confirmation Dialog
@@ -588,9 +585,10 @@ fun WhatsAppConversationCard(
     onDeleteChats: () -> Unit,
     onViewContact: (String) -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
-    val formattedDate = remember(group.latestTimestamp) {
-        dateFormat.format(Date(group.latestTimestamp))
+    // Today: time. Older: "Yesterday", weekday, or date. Keyed on today so it updates after midnight.
+    val today = java.time.LocalDate.now()
+    val formattedDate = remember(group.latestTimestamp, today) {
+        ChatTime.listLabel(group.latestTimestamp)
     }
     val latest = group.messages.firstOrNull()
     val groupTitle = group.title
@@ -739,7 +737,7 @@ fun WhatsAppConversationCard(
                     },
                     leadingIcon = {
                         Icon(
-                            Icons.Default.Delete,
+                            TriqxIcons.Delete,
                             contentDescription = "Delete conversation",
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -753,7 +751,7 @@ fun WhatsAppConversationCard(
                     },
                     leadingIcon = {
                         Icon(
-                            Icons.Default.DeleteSweep,
+                            TriqxIcons.DeleteSweep,
                             contentDescription = "Delete chats",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )

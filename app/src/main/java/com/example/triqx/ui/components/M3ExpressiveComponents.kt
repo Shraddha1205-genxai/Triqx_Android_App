@@ -1,5 +1,6 @@
 package com.example.triqx.ui.components
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -207,7 +208,7 @@ fun M3StepTopBar(
                 modifier = Modifier.size(40.dp)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = TriqxIcons.ArrowBack,
                     contentDescription = "Back",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
@@ -513,7 +514,7 @@ fun M3ExpressiveKeypad(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Backspace,
+                    imageVector = TriqxIcons.Backspace,
                     contentDescription = "Backspace",
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(22.dp)

@@ -10,73 +10,76 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val GoogleDarkColorScheme = darkColorScheme(
-    primary = GooglePrimaryDark,
-    onPrimary = GoogleOnPrimaryDark,
-    primaryContainer = GooglePrimaryContainerDark,
-    onPrimaryContainer = GoogleOnPrimaryContainerDark,
-    secondary = GoogleSecondaryDark,
-    onSecondary = GoogleOnSecondaryDark,
-    secondaryContainer = GoogleSecondaryContainerDark,
-    onSecondaryContainer = GoogleOnSecondaryContainerDark,
-    tertiary = GoogleTertiaryDark,
-    onTertiary = GoogleOnTertiaryDark,
-    tertiaryContainer = GoogleTertiaryContainerDark,
-    onTertiaryContainer = GoogleOnTertiaryContainerDark,
-    background = GoogleBackgroundDark,
-    onBackground = GoogleOnBackgroundDark,
-    surface = GoogleSurfaceDark,
-    onSurface = GoogleOnSurfaceDark,
-    surfaceVariant = GoogleSurfaceVariantDark,
-    onSurfaceVariant = GoogleOnSurfaceVariantDark,
-    surfaceContainerLowest = GoogleSurfaceContainerLowestDark,
-    surfaceContainerLow = GoogleSurfaceContainerLowDark,
-    surfaceContainer = GoogleSurfaceContainerDark,
-    surfaceContainerHigh = GoogleSurfaceContainerHighDark,
-    surfaceContainerHighest = GoogleSurfaceContainerHighestDark,
-    outline = GoogleOutlineDark,
-    outlineVariant = GoogleOutlineVariantDark,
-    error = GoogleErrorDark,
-    onError = GoogleOnErrorDark,
-    errorContainer = GoogleErrorContainerDark,
-    onErrorContainer = GoogleOnErrorContainerDark
+private val TriqxDarkColorScheme = darkColorScheme(
+    surfaceTint = Color.Transparent,
+    primary = TriqxPrimaryDark,
+    onPrimary = TriqxOnPrimaryDark,
+    primaryContainer = TriqxPrimaryContainerDark,
+    onPrimaryContainer = TriqxOnPrimaryContainerDark,
+    secondary = TriqxSecondaryDark,
+    onSecondary = TriqxOnSecondaryDark,
+    secondaryContainer = TriqxSecondaryContainerDark,
+    onSecondaryContainer = TriqxOnSecondaryContainerDark,
+    tertiary = TriqxTertiaryDark,
+    onTertiary = TriqxOnTertiaryDark,
+    tertiaryContainer = TriqxTertiaryContainerDark,
+    onTertiaryContainer = TriqxOnTertiaryContainerDark,
+    background = TriqxBackgroundDark,
+    onBackground = TriqxOnBackgroundDark,
+    surface = TriqxSurfaceDark,
+    onSurface = TriqxOnSurfaceDark,
+    surfaceVariant = TriqxSurfaceVariantDark,
+    onSurfaceVariant = TriqxOnSurfaceVariantDark,
+    surfaceContainerLowest = TriqxSurfaceContainerLowestDark,
+    surfaceContainerLow = TriqxSurfaceContainerLowDark,
+    surfaceContainer = TriqxSurfaceContainerDark,
+    surfaceContainerHigh = TriqxSurfaceContainerHighDark,
+    surfaceContainerHighest = TriqxSurfaceContainerHighestDark,
+    outline = TriqxOutlineDark,
+    outlineVariant = TriqxOutlineVariantDark,
+    error = TriqxErrorDark,
+    onError = TriqxOnErrorDark,
+    errorContainer = TriqxErrorContainerDark,
+    onErrorContainer = TriqxOnErrorContainerDark
 )
 
-private val GoogleLightColorScheme = lightColorScheme(
-    primary = GooglePrimaryLight,
-    onPrimary = GoogleOnPrimaryLight,
-    primaryContainer = GooglePrimaryContainerLight,
-    onPrimaryContainer = GoogleOnPrimaryContainerLight,
-    secondary = GoogleSecondaryLight,
-    onSecondary = GoogleOnSecondaryLight,
-    secondaryContainer = GoogleSecondaryContainerLight,
-    onSecondaryContainer = GoogleOnSecondaryContainerLight,
-    tertiary = GoogleTertiaryLight,
-    onTertiary = GoogleOnTertiaryLight,
-    tertiaryContainer = GoogleTertiaryContainerLight,
-    onTertiaryContainer = GoogleOnTertiaryContainerLight,
-    background = GoogleBackgroundLight,
-    onBackground = GoogleOnBackgroundLight,
-    surface = GoogleSurfaceLight,
-    onSurface = GoogleOnSurfaceLight,
-    surfaceVariant = GoogleSurfaceVariantLight,
-    onSurfaceVariant = GoogleOnSurfaceVariantLight,
-    surfaceContainerLowest = GoogleSurfaceContainerLowestLight,
-    surfaceContainerLow = GoogleSurfaceContainerLowLight,
-    surfaceContainer = GoogleSurfaceContainerLight,
-    surfaceContainerHigh = GoogleSurfaceContainerHighLight,
-    surfaceContainerHighest = GoogleSurfaceContainerHighestLight,
-    outline = GoogleOutlineLight,
-    outlineVariant = GoogleOutlineVariantLight,
-    error = GoogleErrorLight,
-    onError = GoogleOnErrorLight,
-    errorContainer = GoogleErrorContainerLight,
-    onErrorContainer = GoogleOnErrorContainerLight
+private val TriqxLightColorScheme = lightColorScheme(
+    surfaceTint = Color.Transparent,
+    primary = TriqxPrimaryLight,
+    onPrimary = TriqxOnPrimaryLight,
+    primaryContainer = TriqxPrimaryContainerLight,
+    onPrimaryContainer = TriqxOnPrimaryContainerLight,
+    secondary = TriqxSecondaryLight,
+    onSecondary = TriqxOnSecondaryLight,
+    secondaryContainer = TriqxSecondaryContainerLight,
+    onSecondaryContainer = TriqxOnSecondaryContainerLight,
+    tertiary = TriqxTertiaryLight,
+    onTertiary = TriqxOnTertiaryLight,
+    tertiaryContainer = TriqxTertiaryContainerLight,
+    onTertiaryContainer = TriqxOnTertiaryContainerLight,
+    background = TriqxBackgroundLight,
+    onBackground = TriqxOnBackgroundLight,
+    surface = TriqxSurfaceLight,
+    onSurface = TriqxOnSurfaceLight,
+    surfaceVariant = TriqxSurfaceVariantLight,
+    onSurfaceVariant = TriqxOnSurfaceVariantLight,
+    surfaceContainerLowest = TriqxSurfaceContainerLowestLight,
+    surfaceContainerLow = TriqxSurfaceContainerLowLight,
+    surfaceContainer = TriqxSurfaceContainerLight,
+    surfaceContainerHigh = TriqxSurfaceContainerHighLight,
+    surfaceContainerHighest = TriqxSurfaceContainerHighestLight,
+    outline = TriqxOutlineLight,
+    outlineVariant = TriqxOutlineVariantLight,
+    error = TriqxErrorLight,
+    onError = TriqxOnErrorLight,
+    errorContainer = TriqxErrorContainerLight,
+    onErrorContainer = TriqxOnErrorContainerLight
 )
 
 @Composable
@@ -90,8 +93,8 @@ fun TriqxTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> GoogleDarkColorScheme
-        else -> GoogleLightColorScheme
+        darkTheme -> TriqxDarkColorScheme
+        else -> TriqxLightColorScheme
     }
 
     val view = LocalView.current
@@ -100,7 +103,7 @@ fun TriqxTheme(
             val window = (view.context as? Activity)?.window
             if (window != null) {
                 window.statusBarColor = colorScheme.background.toArgb()
-                window.navigationBarColor = colorScheme.surfaceContainer.toArgb()
+                window.navigationBarColor = colorScheme.background.toArgb()
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !darkTheme
                 insetsController.isAppearanceLightNavigationBars = !darkTheme

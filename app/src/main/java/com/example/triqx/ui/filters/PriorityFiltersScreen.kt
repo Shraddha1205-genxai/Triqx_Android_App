@@ -1,5 +1,6 @@
 package com.example.triqx.ui.filters
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -108,11 +109,7 @@ fun PriorityFiltersScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            Box(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = 80.dp)
-            ) {
+            Box {
                 FloatingActionButton(
                     onClick = {
                         if (selectedTab == FilterTab.APPS) {
@@ -134,7 +131,7 @@ fun PriorityFiltersScreen(
                         label = "fabIconAnim"
                     ) { tab ->
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = TriqxIcons.Add,
                             contentDescription = if (tab == FilterTab.APPS) "Add Important App" else "Add Priority Contact",
                             modifier = Modifier.size(26.dp)
                         )
@@ -162,7 +159,7 @@ fun PriorityFiltersScreen(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = TriqxIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -217,8 +214,7 @@ fun PriorityFiltersScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .navigationBarsPadding()
-                                    .padding(bottom = 80.dp)
+                                    .padding(bottom = 24.dp)
                                     .offset(y = (-16).dp)
                                     .padding(horizontal = 24.dp),
                                 contentAlignment = Alignment.Center
@@ -234,7 +230,7 @@ fun PriorityFiltersScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                Icons.Default.Apps,
+                                                TriqxIcons.Apps,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(36.dp),
                                                 tint = MaterialTheme.colorScheme.primary
@@ -263,7 +259,7 @@ fun PriorityFiltersScreen(
                                         shape = Dimens.SquircleShape,
                                         modifier = Modifier.height(46.dp)
                                     ) {
-                                        Icon(Icons.Default.Add, contentDescription = null)
+                                        Icon(TriqxIcons.Add, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Add Apps", fontWeight = FontWeight.Bold)
                                     }
@@ -272,7 +268,7 @@ fun PriorityFiltersScreen(
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 140.dp)
+                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 88.dp)
                             ) {
                                 items(distinctApps, key = { it.packageName }) { app ->
                                     GoogleAppCard(
@@ -293,8 +289,7 @@ fun PriorityFiltersScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .navigationBarsPadding()
-                                    .padding(bottom = 80.dp)
+                                    .padding(bottom = 24.dp)
                                     .offset(y = (-16).dp)
                                     .padding(horizontal = 24.dp),
                                 contentAlignment = Alignment.Center
@@ -310,7 +305,7 @@ fun PriorityFiltersScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                Icons.Default.Contacts,
+                                                TriqxIcons.Contacts,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(36.dp),
                                                 tint = MaterialTheme.colorScheme.primary
@@ -339,7 +334,7 @@ fun PriorityFiltersScreen(
                                         shape = Dimens.SquircleShape,
                                         modifier = Modifier.height(46.dp)
                                     ) {
-                                        Icon(Icons.Default.Add, contentDescription = null)
+                                        Icon(TriqxIcons.Add, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Add Contact", fontWeight = FontWeight.Bold)
                                     }
@@ -348,7 +343,7 @@ fun PriorityFiltersScreen(
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 140.dp)
+                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 88.dp)
                             ) {
                                 items(contacts, key = { it.id }) { contact ->
                                     GoogleContactCard(
@@ -548,7 +543,7 @@ fun PriorityFiltersScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.Edit,
+                                    TriqxIcons.Edit,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp)
@@ -602,7 +597,7 @@ fun PriorityFiltersScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.Contacts,
+                                    TriqxIcons.Contacts,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp)

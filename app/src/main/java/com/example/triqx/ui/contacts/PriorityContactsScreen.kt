@@ -1,5 +1,6 @@
 package com.example.triqx.ui.contacts
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Context
 import android.net.Uri
 import android.provider.ContactsContract
@@ -94,7 +95,7 @@ fun GoogleContactCard(
                         modifier = Modifier.padding(top = 2.dp)
                     ) {
                         Icon(
-                            Icons.Default.Phone,
+                            TriqxIcons.Phone,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(13.dp)
@@ -112,7 +113,7 @@ fun GoogleContactCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
                     Icon(
-                        Icons.Default.Edit,
+                        TriqxIcons.Edit,
                         contentDescription = "Edit Contact",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(17.dp)
@@ -120,7 +121,7 @@ fun GoogleContactCard(
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                     Icon(
-                        Icons.Default.Delete,
+                        TriqxIcons.Delete,
                         contentDescription = "Delete Contact",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(17.dp)

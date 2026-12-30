@@ -1,5 +1,6 @@
 package com.example.triqx.ui.auth
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -99,7 +100,7 @@ fun ProfileSetupScreen(
                                 .background(MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Phone,
+                                imageVector = TriqxIcons.Phone,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(Dimens.IconSizeMedium)
@@ -194,7 +195,7 @@ fun ProfileSetupScreen(
                                 M3ExpressiveChip(
                                     text = phone,
                                     selected = true,
-                                    icon = Icons.Default.Phone,
+                                    icon = TriqxIcons.Phone,
                                     onClick = { viewModel.onRemoveAdditionalPhone(phone) }
                                 )
                             }
@@ -221,7 +222,7 @@ fun ProfileSetupScreen(
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = TriqxIcons.Add,
                                 contentDescription = "Add phone number",
                                 tint = if (uiState.newPhoneInput.trim().length >= 8) {
                                     MaterialTheme.colorScheme.primary
@@ -300,7 +301,7 @@ fun ProfileSetupScreen(
                                 M3ExpressiveChip(
                                     text = email,
                                     selected = true,
-                                    icon = Icons.Default.Email,
+                                    icon = TriqxIcons.Email,
                                     onClick = { viewModel.onRemoveEmail(email) }
                                 )
                             }
@@ -327,7 +328,7 @@ fun ProfileSetupScreen(
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = TriqxIcons.Add,
                                 contentDescription = "Add email",
                                 tint = if (uiState.newEmailInput.contains("@") && uiState.newEmailInput.contains(".")) {
                                     MaterialTheme.colorScheme.primary

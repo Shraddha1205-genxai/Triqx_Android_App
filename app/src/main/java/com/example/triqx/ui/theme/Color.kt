@@ -2,88 +2,93 @@ package com.example.triqx.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Google Material Design 3 (Drive, Messages, Gmail) Light Palette
-val GooglePrimaryLight = Color(0xFF0B57D0) // Google Blue #0B57D0
-val GoogleOnPrimaryLight = Color(0xFFFFFFFF)
-val GooglePrimaryContainerLight = Color(0xFFD3E3FD) // Google Light Blue Container #D3E3FD
-val GoogleOnPrimaryContainerLight = Color(0xFF041E49)
+// Triqx monochrome palette.
+// Black (light theme) / near-white (dark theme) is the only accent; everything else is neutral grey.
+// Red stays for errors and destructive actions, and urgency colours live in PriorityColors.kt.
 
-val GoogleSecondaryLight = Color(0xFF00639B) // Google Ocean Accent #00639B
-val GoogleOnSecondaryLight = Color(0xFFFFFFFF)
-val GoogleSecondaryContainerLight = Color(0xFFC2E7FF) // Google Active Pill Color #C2E7FF
-val GoogleOnSecondaryContainerLight = Color(0xFF001D35)
+// ─── Light ──────────────────────────────────────────────────────────────────
+val TriqxPrimaryLight = Color(0xFF111111)               // Ink black: selected icons, buttons, links
+val TriqxOnPrimaryLight = Color(0xFFFFFFFF)
+val TriqxPrimaryContainerLight = Color(0xFFE8E8E8)
+val TriqxOnPrimaryContainerLight = Color(0xFF111111)
 
-val GoogleTertiaryLight = Color(0xFF006874) // Google Teal
-val GoogleOnTertiaryLight = Color(0xFFFFFFFF)
-val GoogleTertiaryContainerLight = Color(0xFF97F0FF)
-val GoogleOnTertiaryContainerLight = Color(0xFF001F24)
+val TriqxSecondaryLight = Color(0xFF3D3D3D)
+val TriqxOnSecondaryLight = Color(0xFFFFFFFF)
+val TriqxSecondaryContainerLight = Color(0xFFECECEC)   // Selected chips / pills
+val TriqxOnSecondaryContainerLight = Color(0xFF111111)
 
-val GoogleBackgroundLight = Color(0xFFF8F9FA) // Google Clean Off-White
-val GoogleOnBackgroundLight = Color(0xFF1F1F1F)
-val GoogleSurfaceLight = Color(0xFFFFFFFF)
-val GoogleOnSurfaceLight = Color(0xFF1F1F1F)
-val GoogleSurfaceVariantLight = Color(0xFFE1E3E1)
-val GoogleOnSurfaceVariantLight = Color(0xFF444746)
-val GoogleOutlineLight = Color(0xFF74777F)
-val GoogleOutlineVariantLight = Color(0xFFC4C7D0)
+val TriqxTertiaryLight = Color(0xFF5E5E5E)
+val TriqxOnTertiaryLight = Color(0xFFFFFFFF)
+val TriqxTertiaryContainerLight = Color(0xFFE3E3E3)
+val TriqxOnTertiaryContainerLight = Color(0xFF1B1B1B)
 
-val GoogleSurfaceContainerLowestLight = Color(0xFFFFFFFF)
-val GoogleSurfaceContainerLowLight = Color(0xFFF0F4F9) // Drive card container
-val GoogleSurfaceContainerLight = Color(0xFFE9EEF6) // Drive bottom bar container
-val GoogleSurfaceContainerHighLight = Color(0xFFE1E7F0) // Drive search bar container
-val GoogleSurfaceContainerHighestLight = Color(0xFFD7DFEC)
+val TriqxBackgroundLight = Color(0xFFFAFAFA)            // Same off-white as the bottom bar
+val TriqxOnBackgroundLight = Color(0xFF111111)
+val TriqxSurfaceLight = Color(0xFFFFFFFF)
+val TriqxOnSurfaceLight = Color(0xFF111111)
+val TriqxSurfaceVariantLight = Color(0xFFE6E6E6)
+val TriqxOnSurfaceVariantLight = Color(0xFF6B6B6B)      // Grey of unselected bottom-bar icons
+val TriqxOutlineLight = Color(0xFF8A8A8A)
+val TriqxOutlineVariantLight = Color(0xFFD6D6D6)
 
-// Google Material Design 3 (Drive, Messages, Gmail) Dark Palette
-val GooglePrimaryDark = Color(0xFFA8C7FA) // Google Dark Blue Accent #A8C7FA
-val GoogleOnPrimaryDark = Color(0xFF062E6F)
-val GooglePrimaryContainerDark = Color(0xFF0842A0)
-val GoogleOnPrimaryContainerDark = Color(0xFFD3E3FD)
+val TriqxSurfaceContainerLowestLight = Color(0xFFFFFFFF)
+val TriqxSurfaceContainerLowLight = Color(0xFFF3F3F3)   // Cards
+val TriqxSurfaceContainerLight = Color(0xFFEEEEEE)
+val TriqxSurfaceContainerHighLight = Color(0xFFE8E8E8)  // Search bar, chips, incoming bubbles
+val TriqxSurfaceContainerHighestLight = Color(0xFFE1E1E1)
 
-val GoogleSecondaryDark = Color(0xFF7FCFFF)
-val GoogleOnSecondaryDark = Color(0xFF003355)
-val GoogleSecondaryContainerDark = Color(0xFF004A77) // Google Dark Active Pill Indicator
-val GoogleOnSecondaryContainerDark = Color(0xFFC2E7FF)
+// ─── Dark ───────────────────────────────────────────────────────────────────
+val TriqxPrimaryDark = Color(0xFFF2F2F2)
+val TriqxOnPrimaryDark = Color(0xFF111111)
+val TriqxPrimaryContainerDark = Color(0xFF2E2E2E)
+val TriqxOnPrimaryContainerDark = Color(0xFFF2F2F2)
 
-val GoogleTertiaryDark = Color(0xFF4FD8EB)
-val GoogleOnTertiaryDark = Color(0xFF00363D)
-val GoogleTertiaryContainerDark = Color(0xFF004F58)
-val GoogleOnTertiaryContainerDark = Color(0xFF97F0FF)
+val TriqxSecondaryDark = Color(0xFFCFCFCF)
+val TriqxOnSecondaryDark = Color(0xFF1A1A1A)
+val TriqxSecondaryContainerDark = Color(0xFF2A2A2A)
+val TriqxOnSecondaryContainerDark = Color(0xFFEDEDED)
 
-val GoogleBackgroundDark = Color(0xFF111318) // Google Dark Canvas
-val GoogleOnBackgroundDark = Color(0xFFE2E2E5)
-val GoogleSurfaceDark = Color(0xFF111318)
-val GoogleOnSurfaceDark = Color(0xFFE2E2E5)
-val GoogleSurfaceVariantDark = Color(0xFF44474E)
-val GoogleOnSurfaceVariantDark = Color(0xFFC4C7D0)
-val GoogleOutlineDark = Color(0xFF8E9199)
-val GoogleOutlineVariantDark = Color(0xFF44474E)
+val TriqxTertiaryDark = Color(0xFFB5B5B5)
+val TriqxOnTertiaryDark = Color(0xFF1A1A1A)
+val TriqxTertiaryContainerDark = Color(0xFF333333)
+val TriqxOnTertiaryContainerDark = Color(0xFFE6E6E6)
 
-val GoogleSurfaceContainerLowestDark = Color(0xFF0C0E13)
-val GoogleSurfaceContainerLowDark = Color(0xFF1A1C20)
-val GoogleSurfaceContainerDark = Color(0xFF1E2024) // Google Dark bottom bar container
-val GoogleSurfaceContainerHighDark = Color(0xFF282A2E) // Google Dark search bar container
-val GoogleSurfaceContainerHighestDark = Color(0xFF33353A)
+val TriqxBackgroundDark = Color(0xFF0F0F0F)
+val TriqxOnBackgroundDark = Color(0xFFEDEDED)
+val TriqxSurfaceDark = Color(0xFF0F0F0F)
+val TriqxOnSurfaceDark = Color(0xFFEDEDED)
+val TriqxSurfaceVariantDark = Color(0xFF3A3A3A)
+val TriqxOnSurfaceVariantDark = Color(0xFFA8A8A8)
+val TriqxOutlineDark = Color(0xFF7A7A7A)
+val TriqxOutlineVariantDark = Color(0xFF333333)
 
-val GoogleErrorLight = Color(0xFFBA1A1A)
-val GoogleOnErrorLight = Color(0xFFFFFFFF)
-val GoogleErrorContainerLight = Color(0xFFFFDAD6)
-val GoogleOnErrorContainerLight = Color(0xFF410002)
+val TriqxSurfaceContainerLowestDark = Color(0xFF0A0A0A)
+val TriqxSurfaceContainerLowDark = Color(0xFF171717)
+val TriqxSurfaceContainerDark = Color(0xFF1C1C1C)
+val TriqxSurfaceContainerHighDark = Color(0xFF242424)
+val TriqxSurfaceContainerHighestDark = Color(0xFF2E2E2E)
 
-val GoogleErrorDark = Color(0xFFFFB4AB)
-val GoogleOnErrorDark = Color(0xFF690005)
-val GoogleErrorContainerDark = Color(0xFF93000A)
-val GoogleOnErrorContainerDark = Color(0xFFFFDAD6)
+// ─── Error (kept red: it signals danger, not decoration) ──────────────────────
+val TriqxErrorLight = Color(0xFFBA1A1A)
+val TriqxOnErrorLight = Color(0xFFFFFFFF)
+val TriqxErrorContainerLight = Color(0xFFFFDAD6)
+val TriqxOnErrorContainerLight = Color(0xFF410002)
 
-// Google Avatar Colors (Drive, Gmail, Contacts)
+val TriqxErrorDark = Color(0xFFFFB4AB)
+val TriqxOnErrorDark = Color(0xFF690005)
+val TriqxErrorContainerDark = Color(0xFF93000A)
+val TriqxOnErrorContainerDark = Color(0xFFFFDAD6)
+
+// Avatar colours for people's initials. Muted tones so they sit well in the monochrome UI.
 object PixelAvatarColors {
     private val colorPairs = listOf(
-        Color(0xFF1A73E8) to Color(0xFFFFFFFF), // Google Blue
-        Color(0xFF1E8E3E) to Color(0xFFFFFFFF), // Google Green
-        Color(0xFFE8710A) to Color(0xFFFFFFFF), // Google Orange
-        Color(0xFFD93025) to Color(0xFFFFFFFF), // Google Red
-        Color(0xFF129EAF) to Color(0xFFFFFFFF), // Google Teal
-        Color(0xFF9334E6) to Color(0xFFFFFFFF), // Google Purple
-        Color(0xFFF9AB00) to Color(0xFF3D1700)  // Google Yellow
+        Color(0xFF3D3D3D) to Color(0xFFFFFFFF), // Graphite
+        Color(0xFF2E7D4F) to Color(0xFFFFFFFF), // Green
+        Color(0xFFC0602A) to Color(0xFFFFFFFF), // Orange
+        Color(0xFFB3403A) to Color(0xFFFFFFFF), // Red
+        Color(0xFF6B5B95) to Color(0xFFFFFFFF), // Purple
+        Color(0xFF8D6E63) to Color(0xFFFFFFFF), // Brown
+        Color(0xFFD9A441) to Color(0xFF2B1D00)  // Mustard
     )
 
     fun getColorsForName(name: String): Pair<Color, Color> {

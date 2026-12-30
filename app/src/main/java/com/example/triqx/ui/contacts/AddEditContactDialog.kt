@@ -1,5 +1,6 @@
 package com.example.triqx.ui.contacts
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,7 +84,7 @@ fun AddEditContactDialog(
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(TriqxIcons.Close, contentDescription = "Close")
                     }
                 }
 
@@ -106,7 +107,7 @@ fun AddEditContactDialog(
                         shape = RoundedCornerShape(14.dp),
                         label = { Text("Name *") },
                         placeholder = { Text("e.g. John Doe / Mom") },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        leadingIcon = { Icon(TriqxIcons.Person, contentDescription = null) },
                         isError = showError && displayName.isBlank(),
                         supportingText = {
                             if (showError && displayName.isBlank()) {
@@ -124,7 +125,7 @@ fun AddEditContactDialog(
                         shape = RoundedCornerShape(14.dp),
                         label = { Text("Official Name (Optional)") },
                         placeholder = { Text("e.g. Jonathan Doe") },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        leadingIcon = { Icon(TriqxIcons.Person, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -149,7 +150,7 @@ fun AddEditContactDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 label = { Text("Phone ${index + 1}") },
                                 placeholder = { Text("+1 234 567 8900") },
-                                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                                leadingIcon = { Icon(TriqxIcons.Phone, contentDescription = null) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
@@ -160,7 +161,7 @@ fun AddEditContactDialog(
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        TriqxIcons.Delete,
                                         contentDescription = "Remove Phone",
                                         tint = MaterialTheme.colorScheme.error
                                     )
@@ -174,7 +175,7 @@ fun AddEditContactDialog(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.align(Alignment.Start)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
+                        Icon(TriqxIcons.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Add Phone Number", fontWeight = FontWeight.Bold)
                     }
@@ -199,7 +200,7 @@ fun AddEditContactDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 label = { Text("Email ${index + 1}") },
                                 placeholder = { Text("name@example.com") },
-                                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                leadingIcon = { Icon(TriqxIcons.Email, contentDescription = null) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
@@ -210,7 +211,7 @@ fun AddEditContactDialog(
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        TriqxIcons.Delete,
                                         contentDescription = "Remove Email",
                                         tint = MaterialTheme.colorScheme.error
                                     )
@@ -224,7 +225,7 @@ fun AddEditContactDialog(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.align(Alignment.Start)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
+                        Icon(TriqxIcons.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Add Email", fontWeight = FontWeight.Bold)
                     }
@@ -236,7 +237,7 @@ fun AddEditContactDialog(
                         shape = RoundedCornerShape(14.dp),
                         label = { Text("About / Notes (Optional)") },
                         placeholder = { Text("Important details, relationship notes...") },
-                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                        leadingIcon = { Icon(TriqxIcons.Info, contentDescription = null) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()

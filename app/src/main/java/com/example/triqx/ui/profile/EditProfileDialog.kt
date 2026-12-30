@@ -1,5 +1,6 @@
 ﻿package com.example.triqx.ui.profile
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -76,7 +77,7 @@ fun EditProfileDialog(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Icon(
-                            Icons.Default.Close,
+                            TriqxIcons.Close,
                             contentDescription = "Close",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -205,7 +206,7 @@ fun EditProfileDialog(
                                     )
                                 }
                                 Icon(
-                                    Icons.Default.Lock,
+                                    TriqxIcons.Lock,
                                     contentDescription = "Locked",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
@@ -263,7 +264,7 @@ fun EditProfileDialog(
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             ) {
                                 Icon(
-                                    Icons.Default.Add,
+                                    TriqxIcons.Add,
                                     contentDescription = "Add",
                                     tint = MaterialTheme.colorScheme.primary
                                 )

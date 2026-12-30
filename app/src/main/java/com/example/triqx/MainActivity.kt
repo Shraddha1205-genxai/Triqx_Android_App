@@ -170,7 +170,8 @@ class MainActivity : ComponentActivity() {
                         startDestination = initialDestination,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = if (showBottomBar) 0.dp else innerPadding.calculateBottomPadding()),
+                            // Pages end at the top of the bottom bar, so nothing is drawn (or tappable) behind it
+                            .padding(bottom = innerPadding.calculateBottomPadding()),
                         enterTransition = {
                             if (targetState.destination.route?.startsWith("chat") == true) {
                                 slideIntoContainer(

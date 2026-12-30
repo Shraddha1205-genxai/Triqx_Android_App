@@ -1,5 +1,6 @@
 package com.example.triqx.ui.contacts
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -53,7 +54,7 @@ fun ContactDetailsScreen(
                     title = { Text("Contact Profile", fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(TriqxIcons.ArrowBack, contentDescription = "Back")
                         }
                     },
                     actions = {
@@ -63,7 +64,7 @@ fun ContactDetailsScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.padding(end = 8.dp)
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(TriqxIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Edit", fontWeight = FontWeight.Bold)
                             }
@@ -160,7 +161,7 @@ fun ContactDetailsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(TriqxIcons.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Text(
                                             text = phone,
                                             style = MaterialTheme.typography.bodyLarge,
@@ -174,7 +175,7 @@ fun ContactDetailsScreen(
                                         },
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Icon(Icons.Default.Call, contentDescription = "Call")
+                                        Icon(TriqxIcons.Call, contentDescription = "Call")
                                     }
                                 }
                             }
@@ -213,7 +214,7 @@ fun ContactDetailsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                        Icon(TriqxIcons.Email, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                                         Text(
                                             text = email,
                                             style = MaterialTheme.typography.bodyLarge,
@@ -227,7 +228,7 @@ fun ContactDetailsScreen(
                                         },
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Icon(Icons.Default.Email, contentDescription = "Send Email")
+                                        Icon(TriqxIcons.Email, contentDescription = "Send Email")
                                     }
                                 }
                             }
@@ -237,7 +238,7 @@ fun ContactDetailsScreen(
 
                 // About / Notes Card
                 if (!currentContact.about.isNullOrBlank()) {
-                    PixelDetailCard(icon = Icons.Default.Info, label = "About / Notes", value = currentContact.about)
+                    PixelDetailCard(icon = TriqxIcons.Info, label = "About / Notes", value = currentContact.about)
                 }
             }
 

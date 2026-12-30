@@ -1,75 +1,57 @@
 package com.example.triqx.ui.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AssignmentLate
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AssignmentLate
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import com.composables.icons.lucide.R as LucideR
 
+/**
+ * A bottom-bar tab. Every tab uses its Lucide icon (soft rounded strokes) in both states;
+ * the bar marks the selected tab by colour.
+ */
 sealed class BottomNavItem(
     val route: String,
     val title: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    @param:DrawableRes val iconRes: Int
 ) {
     object Home : BottomNavItem(
         route = "home",
         title = "Home",
-        selectedIcon = Icons.Filled.Home,
-        unselectedIcon = Icons.Outlined.Home
+        iconRes = LucideR.drawable.lucide_ic_message_circle
     )
 
     object Priority : BottomNavItem(
         route = "priority",
         title = "Priority",
-        selectedIcon = Icons.Filled.AssignmentLate,
-        unselectedIcon = Icons.Outlined.AssignmentLate
+        iconRes = LucideR.drawable.lucide_ic_square_check
     )
 
     object Filters : BottomNavItem(
         route = "filters",
         title = "Filters",
-        selectedIcon = Icons.Filled.Tune,
-        unselectedIcon = Icons.Outlined.Tune
+        iconRes = LucideR.drawable.lucide_ic_shapes
     )
 
     object Contacts : BottomNavItem(
         route = "contacts",
         title = "Contacts",
-        selectedIcon = Icons.Filled.Contacts,
-        unselectedIcon = Icons.Outlined.Contacts
+        iconRes = LucideR.drawable.lucide_ic_contact
     )
 
     object Apps : BottomNavItem(
         route = "apps",
         title = "Apps",
-        selectedIcon = Icons.Filled.Apps,
-        unselectedIcon = Icons.Outlined.Apps
+        iconRes = LucideR.drawable.lucide_ic_layout_grid
     )
 
     object Debug : BottomNavItem(
         route = "debug",
         title = "Debug",
-        selectedIcon = Icons.Filled.BugReport,
-        unselectedIcon = Icons.Outlined.BugReport
+        iconRes = LucideR.drawable.lucide_ic_bug
     )
 
     object Settings : BottomNavItem(
         route = "settings",
         title = "Settings",
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings
+        iconRes = LucideR.drawable.lucide_ic_settings
     )
 
     companion object {

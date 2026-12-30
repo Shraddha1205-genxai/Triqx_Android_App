@@ -1,5 +1,6 @@
 package com.example.triqx.ui.notifications
 
+import com.example.triqx.ui.theme.TriqxIcons
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -49,7 +50,7 @@ fun NotificationDetailsScreen(
                     title = { Text("Raw Payload", fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(TriqxIcons.ArrowBack, contentDescription = "Back")
                         }
                     },
                     actions = {
@@ -58,7 +59,7 @@ fun NotificationDetailsScreen(
                                 clipboardManager.setText(AnnotatedString(json))
                                 Toast.makeText(context, "JSON copied to clipboard", Toast.LENGTH_SHORT).show()
                             }) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy JSON")
+                                Icon(TriqxIcons.ContentCopy, contentDescription = "Copy JSON")
                             }
                         }
                         if (notification != null) {
@@ -68,7 +69,7 @@ fun NotificationDetailsScreen(
                                 onNavigateBack()
                             }) {
                                 Icon(
-                                    Icons.Default.Delete,
+                                    TriqxIcons.Delete,
                                     contentDescription = "Dismiss Notification",
                                     tint = MaterialTheme.colorScheme.error
                                 )

@@ -7,6 +7,7 @@ import com.example.triqx.data.local.ObligationEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -22,6 +23,16 @@ class PriorityViewModel @Inject constructor(
 
     val allObligations: StateFlow<List<ObligationEntity>> = obligationDao
         .getAllObligations()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Done and dismissed items for the "Done" tab, most recently completed first. */
+    val completedObligations: StateFlow<List<ObligationEntity>> = obligationDao
+        .getAllObligations()
+        .map { list ->
+            list.filter { it.status == "Done" || it.status == "Dismissed" }
+                .sortedByDescending { it.completedAt ?: it.createdAt }
+                .take(COMPLETED_LIMIT)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val activeCount: StateFlow<Int> = obligationDao
@@ -40,10 +51,22 @@ class PriorityViewModel @Inject constructor(
         }
     }
 
+    /** Moves a done or dismissed item back to the open list (also used for Undo). */
+    fun restore(id: Long) {
+        viewModelScope.launch {
+            obligationDao.updateStatus(id, "Pending", null)
+        }
+    }
+
     fun snooze(id: Long, newDueTimestamp: Long) {
+        setDueTimestamp(id, newDueTimestamp)
+    }
+
+    /** Sets the due time; null clears it. Used by Snooze and its Undo. */
+    fun setDueTimestamp(id: Long, dueTimestamp: Long?) {
         viewModelScope.launch {
             val obligation = obligationDao.getById(id) ?: return@launch
-            obligationDao.update(obligation.copy(dueTimestamp = newDueTimestamp))
+            obligationDao.update(obligation.copy(dueTimestamp = dueTimestamp))
         }
     }
 
@@ -53,9 +76,14 @@ class PriorityViewModel @Inject constructor(
         }
     }
 
-    fun addObligation(obligation: ObligationEntity) {
+    /** Puts a deleted item back with its original id (Undo for delete). */
+    fun reinsert(obligation: ObligationEntity) {
         viewModelScope.launch {
             obligationDao.insert(obligation)
         }
+    }
+
+    private companion object {
+        const val COMPLETED_LIMIT = 100
     }
 }

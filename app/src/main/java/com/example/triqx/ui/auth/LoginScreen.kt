@@ -1,5 +1,6 @@
 package com.example.triqx.ui.auth
 
+import com.example.triqx.ui.theme.TriqxIcons
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -225,7 +226,7 @@ private fun PhoneInputExpressive(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
+                                imageVector = TriqxIcons.ArrowDropDown,
                                 contentDescription = "Select country",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)

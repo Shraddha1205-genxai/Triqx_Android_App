@@ -1,455 +1,811 @@
 package com.example.triqx.ui.priority
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.triqx.data.local.ObligationCategory
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
-import java.text.SimpleDateFormat
-import java.util.*
-import java.util.concurrent.TimeUnit
+import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
+import com.example.triqx.ui.components.TriqxEmptyState
+import com.example.triqx.ui.theme.Dimens
+import com.example.triqx.ui.theme.TriqxIcons
+import com.example.triqx.ui.theme.urgencyColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Below this AI confidence an item is flagged "Needs review". */
+private const val LOW_CONFIDENCE = 0.6f
+
+/** Breathing room after the last item of a list. */
+private val ListEndPadding = 24.dp
+
+/** Corner radius of a group of rows, and the smaller radius where rows meet inside it. */
+private val GroupOuterRadius = 18.dp
+private val GroupInnerRadius = 4.dp
+
+private enum class PriorityTab(val label: String) { Open("Open"), Done("Done") }
+
+private data class PrioritySection(val bucket: DueBucket, val items: List<ObligationEntity>)
+
+/**
+ * Priority Manager: a calm, grouped to-do list.
+ *
+ * Each section (Overdue, Today, Tomorrow…) is one rounded group of rows. A row is just a
+ * completion circle (coloured by urgency), the title, one line of context, and the amount.
+ * Tap the circle (or swipe right) to finish an item; tap the row for everything else
+ * (open the chat, snooze, dismiss, delete) in a bottom sheet. Every change can be undone.
+ */
 @Composable
 fun PriorityScreen(
     viewModel: PriorityViewModel,
     onOpenChat: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val obligations by viewModel.activeObligations.collectAsStateWithLifecycle()
-    var showAddDialog by remember { mutableStateOf(false) }
+    val active by viewModel.activeObligations.collectAsStateWithLifecycle()
+    val completed by viewModel.completedObligations.collectAsStateWithLifecycle()
+
+    var tab by rememberSaveable { mutableStateOf(PriorityTab.Open) }
+    var sheetItemId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val now = rememberNow()
+
+    val overdueCount = remember(active, now) { active.count { PriorityTime.isOverdue(it.dueTimestamp, now) } }
+    val dueTodayCount = remember(active, now) {
+        active.count { PriorityTime.bucketFor(it.dueTimestamp, now) == DueBucket.Today }
+    }
+    val sections = remember(active, now) { groupIntoSections(active, now) }
+
+    fun showUndo(message: String, undo: () -> Unit) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+
+    val actions = ObligationActions(
+        markDone = { ob ->
+            viewModel.markDone(ob.id)
+            showUndo("Marked as done") { viewModel.restore(ob.id) }
+        },
+        dismiss = { ob ->
+            viewModel.dismiss(ob.id)
+            showUndo("Dismissed") { viewModel.restore(ob.id) }
+        },
+        snooze = { ob, option ->
+            val previousDue = ob.dueTimestamp
+            viewModel.snooze(ob.id, option.at)
+            showUndo("Snoozed until ${option.hint}") { viewModel.setDueTimestamp(ob.id, previousDue) }
+        },
+        delete = { ob ->
+            viewModel.delete(ob.id)
+            showUndo("Deleted") { viewModel.reinsert(ob) }
+        },
+        openChat = { ob -> ob.conversationKey?.let(onOpenChat) }
+    )
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Priority Manager",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+                .statusBarsPadding()
+        ) {
+            PriorityHeader(
+                openCount = active.size,
+                overdueCount = overdueCount,
+                dueTodayCount = dueTodayCount
+            )
+
+            M3ExpressivePillTabSwitcher(
+                tabs = PriorityTab.entries,
+                selectedTab = tab,
+                onTabSelected = { tab = it },
+                tabLabel = { it.label },
+                tabBadgeCount = { if (it == PriorityTab.Open) active.size else 0 },
+                modifier = Modifier.padding(
+                    horizontal = Dimens.SpacingStandard,
+                    vertical = Dimens.SpacingSmall
                 )
             )
-        },
-        floatingActionButton = {
-            Box(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = 80.dp)
-            ) {
-                FloatingActionButton(
-                    onClick = { showAddDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Add obligation")
-                }
-            }
-        },
-        modifier = modifier
-    ) { innerPadding ->
-        if (obligations.isEmpty()) {
-            EmptyPriorityState(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 140.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(obligations, key = { it.id }) { obligation ->
-                    PriorityObligationCard(
-                        obligation = obligation,
-                        onMarkDone = { viewModel.markDone(obligation.id) },
-                        onSnooze = {
-                            val newDue = (obligation.dueTimestamp ?: System.currentTimeMillis()) +
-                                    TimeUnit.HOURS.toMillis(24)
-                            viewModel.snooze(obligation.id, newDue)
-                        },
-                        onDelete = { viewModel.delete(obligation.id) },
-                        onOpenChat = {
-                            obligation.conversationKey?.let { onOpenChat(it) }
-                        }
-                    )
-                }
+
+            when (tab) {
+                PriorityTab.Open -> OpenList(
+                    sections = sections,
+                    now = now,
+                    onComplete = actions.markDone,
+                    onDismiss = actions.dismiss,
+                    onOpenDetails = { sheetItemId = it.id }
+                )
+                PriorityTab.Done -> DoneList(
+                    items = completed,
+                    now = now,
+                    onRestore = { viewModel.restore(it.id) }
+                )
             }
         }
     }
 
-    if (showAddDialog) {
-        AddObligationDialog(
-            onDismiss = { showAddDialog = false },
-            onAdd = { obligation ->
-                viewModel.addObligation(obligation)
-                showAddDialog = false
+    // Look the item up again so the sheet always shows current data (and closes if it is gone).
+    val sheetItem = sheetItemId?.let { id -> active.firstOrNull { it.id == id } }
+    if (sheetItem != null) {
+        ObligationSheet(
+            obligation = sheetItem,
+            now = now,
+            actions = actions,
+            onClose = { sheetItemId = null }
+        )
+    } else if (sheetItemId != null && active.isNotEmpty()) {
+        LaunchedEffect(sheetItemId) { sheetItemId = null }
+    }
+}
+
+/** Everything a row or the sheet can do, bundled so it can be passed down in one argument. */
+private class ObligationActions(
+    val markDone: (ObligationEntity) -> Unit,
+    val dismiss: (ObligationEntity) -> Unit,
+    val snooze: (ObligationEntity, SnoozeOption) -> Unit,
+    val delete: (ObligationEntity) -> Unit,
+    val openChat: (ObligationEntity) -> Unit
+)
+
+/** Current time, refreshed every minute so "Due in 5 min" and the sections stay correct. */
+@Composable
+private fun rememberNow(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+private fun groupIntoSections(items: List<ObligationEntity>, now: Long): List<PrioritySection> =
+    items.groupBy { PriorityTime.bucketFor(it.dueTimestamp, now) }
+        .map { (bucket, list) ->
+            PrioritySection(
+                bucket = bucket,
+                items = list.sortedWith(
+                    compareBy<ObligationEntity> { it.urgency.ordinal }
+                        .thenBy { it.dueTimestamp ?: Long.MAX_VALUE }
+                        .thenByDescending { it.createdAt }
+                )
+            )
+        }
+        .sortedBy { it.bucket.ordinal }
+
+/** Rounded only on the outside of a group, so stacked rows read as one block. */
+private fun groupShape(index: Int, count: Int): Shape = RoundedCornerShape(
+    topStart = if (index == 0) GroupOuterRadius else GroupInnerRadius,
+    topEnd = if (index == 0) GroupOuterRadius else GroupInnerRadius,
+    bottomStart = if (index == count - 1) GroupOuterRadius else GroupInnerRadius,
+    bottomEnd = if (index == count - 1) GroupOuterRadius else GroupInnerRadius
+)
+
+// ─── Header ──────────────────────────────────────────────────────────────────
+
+@Composable
+private fun PriorityHeader(openCount: Int, overdueCount: Int, dueTodayCount: Int) {
+    val error = MaterialTheme.colorScheme.error
+    val summary = buildAnnotatedString {
+        if (openCount == 0) {
+            append("Nothing needs your attention")
+            return@buildAnnotatedString
+        }
+        append("$openCount open")
+        if (overdueCount > 0) {
+            append("  ·  ")
+            withStyle(SpanStyle(color = error, fontWeight = FontWeight.SemiBold)) {
+                append("$overdueCount overdue")
             }
+        }
+        if (dueTodayCount > 0) {
+            append("  ·  ")
+            append("$dueTodayCount due today")
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall)
+    ) {
+        Text(
+            text = "Priority Manager",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(Dimens.SpacingMicro))
+        Text(
+            text = summary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
+// ─── Open tab ────────────────────────────────────────────────────────────────
+
 @Composable
-private fun EmptyPriorityState(modifier: Modifier = Modifier) {
-    Box(
+private fun OpenList(
+    sections: List<PrioritySection>,
+    now: Long,
+    onComplete: (ObligationEntity) -> Unit,
+    onDismiss: (ObligationEntity) -> Unit,
+    onOpenDetails: (ObligationEntity) -> Unit
+) {
+    if (sections.isEmpty()) {
+        TriqxEmptyState(
+            icon = TriqxIcons.TaskAlt,
+            title = "You're all caught up",
+            description = "Bills, deadlines and promises Triqx finds in your messages will show up here.",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = ListEndPadding)
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = Dimens.SpacingStandard,
+            end = Dimens.SpacingStandard,
+            top = Dimens.SpacingMicro,
+            bottom = ListEndPadding
+        )
+    ) {
+        sections.forEachIndexed { sectionIndex, section ->
+            item(key = "header_${section.bucket.name}") {
+                SectionHeader(
+                    bucket = section.bucket,
+                    count = section.items.size,
+                    isFirst = sectionIndex == 0,
+                    modifier = Modifier.animateItem()
+                )
+            }
+            itemsIndexed(section.items, key = { _, item -> item.id }) { index, obligation ->
+                val shape = groupShape(index, section.items.size)
+                SwipeableRow(
+                    shape = shape,
+                    onSwipeDone = { onComplete(obligation) },
+                    onSwipeDismiss = { onDismiss(obligation) },
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(top = if (index == 0) 0.dp else 2.dp)
+                ) {
+                    ObligationRow(
+                        obligation = obligation,
+                        now = now,
+                        shape = shape,
+                        onComplete = { onComplete(obligation) },
+                        onClick = { onOpenDetails(obligation) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(bucket: DueBucket, count: Int, isFirst: Boolean, modifier: Modifier = Modifier) {
+    val color = if (bucket == DueBucket.Overdue) MaterialTheme.colorScheme.error
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
         modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = 80.dp),
+            .fillMaxWidth()
+            .padding(
+                start = Dimens.SpacingMicro,
+                top = if (isFirst) Dimens.SpacingSmall else Dimens.SpacingLarge,
+                bottom = Dimens.SpacingSmall
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingCompact)
+    ) {
+        Text(
+            text = bucket.label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = color
+        )
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.labelLarge,
+            color = color.copy(alpha = 0.6f)
+        )
+    }
+}
+
+/** One item: completion circle, title, a single line of context, and the amount if any. */
+@Composable
+private fun ObligationRow(
+    obligation: ObligationEntity,
+    now: Long,
+    shape: Shape,
+    onComplete: () -> Unit,
+    onClick: () -> Unit
+) {
+    val isOverdue = PriorityTime.isOverdue(obligation.dueTimestamp, now)
+    val dueLabel = PriorityTime.dueLabel(obligation.dueTimestamp, now)
+    val error = MaterialTheme.colorScheme.error
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val review = MaterialTheme.colorScheme.tertiary
+
+    val context = buildAnnotatedString {
+        val parts = mutableListOf<() -> Unit>()
+        if (obligation.identity.isNotBlank()) parts += { append(obligation.identity) }
+        if (dueLabel != null) parts += {
+            if (isOverdue) withStyle(SpanStyle(color = error, fontWeight = FontWeight.Medium)) { append(dueLabel) }
+            else append(dueLabel)
+        }
+        if (obligation.confidence < LOW_CONFIDENCE) parts += {
+            withStyle(SpanStyle(color = review)) { append("Needs review") }
+        }
+        parts.forEachIndexed { i, add ->
+            if (i > 0) append("  ·  ")
+            add()
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(start = Dimens.SpacingMicro, end = Dimens.SpacingStandard, top = Dimens.SpacingSmall, bottom = Dimens.SpacingSmall),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompletionCircle(urgency = obligation.urgency, onClick = onComplete)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = Dimens.SpacingMicro)
+        ) {
+            Text(
+                text = obligation.title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (context.isNotEmpty()) {
+                Text(
+                    text = context,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        obligation.amount?.let { amount ->
+            Spacer(Modifier.width(Dimens.SpacingSmall))
+            Text(
+                text = formatAmount(amount),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+/** Empty ring to tick an item off. Its colour carries the urgency, so the row needs no badge. */
+@Composable
+private fun CompletionCircle(urgency: ObligationUrgency, onClick: () -> Unit) {
+    val ring = urgencyColors(urgency).accent
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Checkbox, onClick = onClick)
+            .semantics { contentDescription = "Mark as done (${urgency.displayName} priority)" },
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.Assignment,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-            Text(
-                "No pending obligations",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "Your tracked tasks and deadlines will appear here",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .border(width = 2.dp, color = ring, shape = CircleShape)
+        )
     }
 }
 
+private data class SwipeVisual(
+    val container: Color,
+    val content: Color,
+    val icon: ImageVector?,
+    val label: String,
+    val alignment: Alignment
+)
+
+/** Swipe right to mark done, swipe left to dismiss. Both can be undone from the snackbar. */
 @Composable
-fun PriorityObligationCard(
-    obligation: ObligationEntity,
-    onMarkDone: () -> Unit,
-    onSnooze: () -> Unit,
-    onDelete: () -> Unit,
-    onOpenChat: () -> Unit,
-    modifier: Modifier = Modifier
+private fun SwipeableRow(
+    shape: Shape,
+    onSwipeDone: () -> Unit,
+    onSwipeDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
 ) {
-    val now = System.currentTimeMillis()
-    val isOverdue = obligation.dueTimestamp != null && obligation.dueTimestamp < now
-    val urgencyColor = when (obligation.urgency) {
-        ObligationUrgency.Critical -> Color(0xFFD32F2F)
-        ObligationUrgency.High -> Color(0xFFE53935)
-        ObligationUrgency.Medium -> Color(0xFFFFA726)
-        ObligationUrgency.Low -> Color(0xFF66BB6A)
+    val state = rememberSwipeToDismissBoxState()
+    val currentOnDone by rememberUpdatedState(onSwipeDone)
+    val currentOnDismiss by rememberUpdatedState(onSwipeDismiss)
+
+    LaunchedEffect(state.currentValue) {
+        when (state.currentValue) {
+            SwipeToDismissBoxValue.StartToEnd -> currentOnDone()
+            SwipeToDismissBoxValue.EndToStart -> currentOnDismiss()
+            SwipeToDismissBoxValue.Settled -> Unit
+        }
     }
-    val cardContainerColor by animateColorAsState(
-        targetValue = if (isOverdue)
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        else
-            MaterialTheme.colorScheme.surfaceContainerLow,
-        label = "cardColor"
-    )
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Row 1: Title + Urgency pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = obligation.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (obligation.dueTimestamp != null) {
-                        Text(
-                            text = "Due: ${formatDate(obligation.dueTimestamp)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isOverdue) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                // Urgency pill
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = urgencyColor.copy(alpha = 0.15f)
-                ) {
-                    Text(
-                        text = obligation.urgency.name.uppercase(),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = urgencyColor
-                    )
-                }
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        backgroundContent = {
+            val visual = when (state.dismissDirection) {
+                SwipeToDismissBoxValue.StartToEnd -> SwipeVisual(
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.onPrimary,
+                    TriqxIcons.Check, "Done", Alignment.CenterStart
+                )
+                SwipeToDismissBoxValue.EndToStart -> SwipeVisual(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                    TriqxIcons.Close, "Dismiss", Alignment.CenterEnd
+                )
+                SwipeToDismissBoxValue.Settled -> SwipeVisual(
+                    Color.Transparent, Color.Transparent, null, "", Alignment.Center
+                )
             }
-
-            // Row 2: Identity + Category + Amount
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(shape)
+                    .background(visual.container)
+                    .padding(horizontal = Dimens.SpacingExtraLarge),
+                contentAlignment = visual.alignment
             ) {
-                AssistChip(
-                    onClick = {},
-                    label = { Text(obligation.identity, style = MaterialTheme.typography.labelSmall) },
-                    modifier = Modifier.height(28.dp)
-                )
-                AssistChip(
-                    onClick = {},
-                    label = { Text(obligation.category.displayName, style = MaterialTheme.typography.labelSmall) },
-                    modifier = Modifier.height(28.dp)
-                )
-                if (obligation.amount != null) {
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "\u20B9${String.format("%.0f", obligation.amount)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // Row 3: Overdue progress bar (only if overdue)
-            if (isOverdue && obligation.dueTimestamp != null) {
-                val overdueDays = TimeUnit.MILLISECONDS.toDays(now - obligation.dueTimestamp)
-                    .coerceAtLeast(1)
-                val overdueProgress by animateFloatAsState(
-                    targetValue = (overdueDays.toFloat() / 7f).coerceAtMost(1f),
-                    label = "overdueProgress"
-                )
-                Column {
+                if (visual.icon != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
                     ) {
+                        Icon(visual.icon, contentDescription = null, tint = visual.content, modifier = Modifier.size(Dimens.IconSizeMedium))
                         Text(
-                            "Overdue by",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            "$overdueDays day(s)",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
+                            visual.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = visual.content
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = { overdueProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = MaterialTheme.colorScheme.error,
-                        trackColor = MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                    )
-                }
-            }
-
-            // Row 4: Action buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onMarkDone,
-                    modifier = Modifier.height(36.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Mark Done", style = MaterialTheme.typography.labelSmall)
-                }
-                OutlinedButton(
-                    onClick = onSnooze,
-                    modifier = Modifier.height(36.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Snooze", style = MaterialTheme.typography.labelSmall)
-                }
-                Spacer(Modifier.weight(1f))
-                if (obligation.conversationKey != null) {
-                    IconButton(onClick = onOpenChat, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = "Open chat",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Delete",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
         }
+    ) {
+        content()
     }
 }
+
+// ─── Details & actions sheet ─────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddObligationDialog(
-    onDismiss: () -> Unit,
-    onAdd: (ObligationEntity) -> Unit
+private fun ObligationSheet(
+    obligation: ObligationEntity,
+    now: Long,
+    actions: ObligationActions,
+    onClose: () -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var identity by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(ObligationCategory.Personal) }
-    var urgency by remember { mutableStateOf(ObligationUrgency.Medium) }
-    var amountText by remember { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isOverdue = PriorityTime.isOverdue(obligation.dueTimestamp, now)
+    val dueLabel = PriorityTime.dueLabel(obligation.dueTimestamp, now)
+    val snoozeOptions = remember(now) { PriorityTime.snoozeOptions(System.currentTimeMillis()) }
 
-    val categories = ObligationCategory.entries
-    val urgencies = ObligationUrgency.entries
+    fun run(action: () -> Unit) {
+        onClose()
+        action()
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add Obligation", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Title") },
-                    placeholder = { Text("e.g. Electricity bill payment") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = Dimens.SpacingStandard)
+        ) {
+            // Summary
+            Column(modifier = Modifier.padding(horizontal = Dimens.SpacingExtraLarge)) {
+                Text(
+                    text = obligation.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                OutlinedTextField(
-                    value = identity,
-                    onValueChange = { identity = it },
-                    label = { Text("Identity") },
-                    placeholder = { Text("e.g. Tata Power, Rahul, HR") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                // Category chips
-                Text("Category", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categories.take(3).forEach { cat ->
-                        FilterChip(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            label = { Text(cat.displayName, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.height(32.dp)
-                        )
-                    }
+                Spacer(Modifier.height(Dimens.SpacingSmall))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
+                ) {
+                    UrgencyTag(obligation.urgency)
+                    Text(
+                        text = listOfNotNull(
+                            obligation.category.displayName,
+                            obligation.identity.takeIf { it.isNotBlank() }
+                        ).joinToString("  ·  "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categories.drop(3).forEach { cat ->
-                        FilterChip(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            label = { Text(cat.displayName, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.height(32.dp)
-                        )
-                    }
-                }
-                // Urgency chips
-                Text("Urgency", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    urgencies.forEach { urg ->
-                        FilterChip(
-                            selected = urgency == urg,
-                            onClick = { urgency = urg },
-                            label = { Text(urg.displayName, style = MaterialTheme.typography.labelSmall) },
-                            modifier = Modifier.height(32.dp)
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Amount (optional)") },
-                    placeholder = { Text("e.g. 3200") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (title.isNotBlank() && identity.isNotBlank()) {
-                        onAdd(
-                            ObligationEntity(
-                                title = title.trim(),
-                                category = category,
-                                identity = identity.trim(),
-                                createdAt = System.currentTimeMillis(),
-                                urgency = urgency,
-                                amount = amountText.toDoubleOrNull()
+                if (dueLabel != null || obligation.amount != null) {
+                    Spacer(Modifier.height(Dimens.SpacingSmall))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (dueLabel != null) {
+                            Text(
+                                text = dueLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isOverdue) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isOverdue) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
                             )
-                        )
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                        obligation.amount?.let {
+                            Text(
+                                text = formatAmount(it),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
-                },
-                enabled = title.isNotBlank() && identity.isNotBlank()
-            ) {
-                Text("Add")
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
+
+            Spacer(Modifier.height(Dimens.SpacingStandard))
+
+            SheetAction(TriqxIcons.Check, "Mark as done") { run { actions.markDone(obligation) } }
+            if (obligation.conversationKey != null) {
+                SheetAction(TriqxIcons.OpenInNew, "Open conversation") { run { actions.openChat(obligation) } }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = Dimens.SpacingSmall, horizontal = Dimens.SpacingExtraLarge),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+            Text(
+                text = "Snooze",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Dimens.SpacingExtraLarge, vertical = Dimens.SpacingMicro)
+            )
+            snoozeOptions.forEach { option ->
+                SheetAction(TriqxIcons.Snooze, option.label, trailing = option.hint) {
+                    run { actions.snooze(obligation, option) }
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = Dimens.SpacingSmall, horizontal = Dimens.SpacingExtraLarge),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+            SheetAction(TriqxIcons.DoNotDisturbOn, "Dismiss") { run { actions.dismiss(obligation) } }
+            SheetAction(TriqxIcons.Delete, "Delete", color = MaterialTheme.colorScheme.error) {
+                run { actions.delete(obligation) }
             }
         }
-    )
+    }
 }
 
-private fun formatDate(timestamp: Long): String {
-    val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-    return sdf.format(Date(timestamp))
+@Composable
+private fun SheetAction(
+    icon: ImageVector,
+    label: String,
+    trailing: String? = null,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = Dimens.SpacingExtraLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingStandard)
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(Dimens.IconSizeMedium))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = color,
+            modifier = Modifier.weight(1f)
+        )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun UrgencyTag(urgency: ObligationUrgency) {
+    val colors = urgencyColors(urgency)
+    Surface(shape = CircleShape, color = colors.container) {
+        Text(
+            text = urgency.displayName,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onContainer,
+            modifier = Modifier.padding(horizontal = Dimens.SpacingSmall + 2.dp, vertical = Dimens.SpacingNano)
+        )
+    }
+}
+
+// ─── Done tab ────────────────────────────────────────────────────────────────
+
+@Composable
+private fun DoneList(
+    items: List<ObligationEntity>,
+    now: Long,
+    onRestore: (ObligationEntity) -> Unit
+) {
+    if (items.isEmpty()) {
+        TriqxEmptyState(
+            icon = TriqxIcons.History,
+            title = "Nothing completed yet",
+            description = "Items you mark done or dismiss appear here, so you can restore them if needed.",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = ListEndPadding)
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = Dimens.SpacingStandard,
+            end = Dimens.SpacingStandard,
+            top = Dimens.SpacingSmall,
+            bottom = ListEndPadding
+        )
+    ) {
+        itemsIndexed(items, key = { _, item -> item.id }) { index, obligation ->
+            CompletedRow(
+                obligation = obligation,
+                now = now,
+                shape = groupShape(index, items.size),
+                onRestore = { onRestore(obligation) },
+                modifier = Modifier
+                    .animateItem()
+                    .padding(top = if (index == 0) 0.dp else 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompletedRow(
+    obligation: ObligationEntity,
+    now: Long,
+    shape: Shape,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDone = obligation.status == "Done"
+    val whenText = obligation.completedAt?.let { PriorityTime.relativePast(it, now) }
+    val subtitle = listOfNotNull(
+        (if (isDone) "Done" else "Dismissed") + (whenText?.let { " $it" } ?: ""),
+        obligation.identity.takeIf { it.isNotBlank() }
+    ).joinToString("  ·  ")
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(start = Dimens.SpacingStandard, end = Dimens.SpacingMicro, top = Dimens.SpacingMicro, bottom = Dimens.SpacingMicro),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (isDone) TriqxIcons.CheckCircle else TriqxIcons.DoNotDisturbOn,
+            contentDescription = if (isDone) "Done" else "Dismissed",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(Dimens.IconSizeMedium)
+        )
+        Spacer(Modifier.width(Dimens.SpacingMedium))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = Dimens.SpacingSmall)
+        ) {
+            Text(
+                text = obligation.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textDecoration = if (isDone) TextDecoration.LineThrough else null,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        TextButton(onClick = onRestore) {
+            Text("Restore", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+private val RupeeFormat: NumberFormat by lazy {
+    NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("en").setRegion("IN").build())
+}
+
+/** ₹3,200 for whole amounts, ₹3,200.50 otherwise (Indian digit grouping). */
+private fun formatAmount(amount: Double): String {
+    val fmt = (RupeeFormat.clone() as NumberFormat).apply {
+        maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
+        minimumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
+    }
+    return fmt.format(amount)
 }
