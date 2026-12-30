@@ -494,18 +494,6 @@ class NotificationViewModel @Inject constructor(
     }
 
     // =============================
-    // System Check
-    // =============================
-
-    fun isNotificationServiceEnabled(): Boolean {
-        val isGrantedInSettings = com.example.triqx.utils.NotificationListenerUtils.isPermissionGranted(context)
-        if (isGrantedInSettings) {
-            com.example.triqx.utils.NotificationListenerUtils.ensureServiceConnected(context)
-        }
-        return isGrantedInSettings && com.example.triqx.utils.NotificationListenerUtils.isServiceRunning()
-    }
-
-    // =============================
     // Utilities
     // =============================
 

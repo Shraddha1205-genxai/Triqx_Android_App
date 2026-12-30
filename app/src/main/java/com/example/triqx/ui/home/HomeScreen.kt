@@ -1,5 +1,6 @@
 package com.example.triqx.ui.home
 
+import com.example.triqx.service.TriqxNotificationListenerService
 import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Context
 import android.content.Intent
@@ -115,7 +116,7 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val groups by viewModel.groupedPriorityNotifications.collectAsStateWithLifecycle()
-    val isEnabled = viewModel.isNotificationServiceEnabled()
+    val isEnabled by TriqxNotificationListenerService.isConnected.collectAsStateWithLifecycle()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAppId by rememberSaveable { mutableStateOf("ALL") }
     var showClearConfirmDialog by remember { mutableStateOf(false) }

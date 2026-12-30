@@ -1,5 +1,6 @@
 package com.example.triqx.ui.notifications
 
+import com.example.triqx.service.TriqxNotificationListenerService
 import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Intent
 import android.provider.Settings
@@ -45,7 +46,7 @@ fun NotificationHistoryScreen(
 ) {
     val context = LocalContext.current
     val notifications by viewModel.allNotifications.collectAsState()
-    val isEnabled = viewModel.isNotificationServiceEnabled()
+    val isEnabled by TriqxNotificationListenerService.isConnected.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
     val filteredNotifications = remember(notifications, searchQuery) {

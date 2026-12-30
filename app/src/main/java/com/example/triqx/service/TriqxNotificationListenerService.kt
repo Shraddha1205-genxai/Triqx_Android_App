@@ -26,6 +26,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -44,6 +45,8 @@ class TriqxNotificationListenerService : NotificationListenerService() {
 
         var instance: TriqxNotificationListenerService? = null
             private set
+
+        val isConnected = MutableStateFlow(false)
     }
 
     @Inject lateinit var notificationDao: NotificationDao
@@ -75,6 +78,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
 
     override fun onDestroy() {
         instance = null
+        isConnected.value = false
         super.onDestroy()
         Log.i(TAG, "TriqxNotificationListenerService destroyed.")
     }
@@ -82,6 +86,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
+        isConnected.value = true
         Log.i(TAG, "Notification Listener Connected! Indexing active notifications...")
 
         serviceScope.launch {
@@ -119,6 +124,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        isConnected.value = false
         Log.w(TAG, "Notification Listener Disconnected")
     }
 
