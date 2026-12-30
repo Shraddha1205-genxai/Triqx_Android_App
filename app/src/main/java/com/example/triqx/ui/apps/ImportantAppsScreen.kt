@@ -778,7 +778,7 @@ private fun isMessagingPackage(packageName: String): Boolean {
            pkg.contains("slack") ||
            pkg.contains("messaging") ||
            pkg.contains("message") ||
-           pkg.contains("gmail") ||
+           pkg == "com.google.android.gm" ||
            pkg.contains("outlook") ||
            pkg.contains("email") ||
            pkg.contains("mail") ||
