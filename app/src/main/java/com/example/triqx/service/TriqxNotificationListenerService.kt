@@ -19,6 +19,7 @@ import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.data.local.ReplyActionStore
 import com.example.triqx.data.remote.ai.PriorityAiManager
 import com.example.triqx.data.repository.OpenAiRepository
+import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.ContactMatcher
 import com.example.triqx.utils.EmailUtils
 import com.google.gson.GsonBuilder
@@ -137,7 +138,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
      */
     fun canReply(conversationKey: String, notificationKey: String? = null): Boolean {
         if (!userSessionManager.isLoggedIn.value) return false
-        if (isEmailApp(conversationKey) && (emailAccountStore.isGmailConnected() || emailAccountStore.isOutlookConnected())) return true
+        if (EmailProvider.isEmailConversation(conversationKey) && (emailAccountStore.isGmailConnected() || emailAccountStore.isOutlookConnected())) return true
         if (replyActionStore.canReply(conversationKey)) return true
         if (notificationKey != null && activeNotifications?.any { it.key == notificationKey && hasReplyAction(it.notification) } == true) return true
         return findActionInActiveByConversationKey(conversationKey) != null
@@ -436,7 +437,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
             } else {
                 parsed.conversationTitle
             }
-            val cleanSubText = if (isEmailApp(packageName)) parsed.subText else null
+            val cleanSubText = if (EmailProvider.isEmailPackage(packageName)) parsed.subText else null
             val cleanReceiver = EmailUtils.cleanEmail(parsed.receiverIdentifier)
             val resolvedSenderEmail = EmailUtils.cleanEmail(parsed.senderIdentifier)
                 ?: (EmailUtils.cleanEmail(senderEmail)?.takeIf { cleanReceiver == null || !it.equals(cleanReceiver, ignoreCase = true) })
@@ -567,11 +568,6 @@ class TriqxNotificationListenerService : NotificationListenerService() {
 
     fun computeConversationKey(packageName: String, chatTag: String): String {
         return "${packageName}_$chatTag"
-    }
-
-    private fun isEmailApp(packageName: String): Boolean {
-        return packageName.contains("gm") || packageName.contains("email") ||
-               packageName.contains("outlook") || packageName.contains("mail")
     }
 
     private fun deepExtract(bundle: Bundle?): Map<String, Any?> {

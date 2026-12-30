@@ -22,9 +22,7 @@ interface EmailService {
      * Checks if this provider handles notifications from the given app package.
      */
     fun canHandle(packageName: String): Boolean {
-        return supportedPackages.any { pkg ->
-            packageName.contains(pkg, ignoreCase = true) || pkg.contains(packageName, ignoreCase = true)
-        }
+        return packageName in supportedPackages
     }
 
     /**

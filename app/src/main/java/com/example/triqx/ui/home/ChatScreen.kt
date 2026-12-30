@@ -718,18 +718,16 @@ private fun sendReply(
     replyText: String,
     onUnconnectedEmail: (String) -> Unit
 ) {
-    val isEmailApp = conversation.packageName.let { pkg ->
-        pkg.contains("gm") || pkg.contains("email") || pkg.contains("outlook") || pkg.contains("mail")
-    }
+    val isEmailApp = EmailProvider.isEmailPackage(conversation.packageName)
 
     if (isEmailApp) {
         val cleanReceiver = EmailUtils.cleanEmail(conversation.receiverIdentifier)
         val isConnected = viewModel.isEmailAccountConnected(conversation.packageName, cleanReceiver)
         if (isConnected) {
-            val emailAppName = when {
-                conversation.packageName.contains("outlook", ignoreCase = true) -> "Outlook"
-                conversation.packageName.contains("gm", ignoreCase = true) || conversation.packageName.contains("gmail", ignoreCase = true) -> "Gmail"
-                else -> EmailProvider.fromPackageName(conversation.packageName)?.displayName ?: "Email"
+            val emailAppName = when (EmailProvider.fromPackageName(conversation.packageName)) {
+                EmailProvider.OUTLOOK -> "Outlook"
+                EmailProvider.GMAIL -> "Gmail"
+                null -> "Email"
             }
             Toast.makeText(context, "Sending via $emailAppName...", Toast.LENGTH_SHORT).show()
             viewModel.sendEmailReply(conversation, replyText) { success, errorMsg ->

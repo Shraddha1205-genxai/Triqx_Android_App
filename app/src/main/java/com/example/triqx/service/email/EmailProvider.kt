@@ -26,14 +26,15 @@ enum class EmailProvider(
         }
 
         fun fromPackageName(packageName: String): EmailProvider? {
-            return entries.firstOrNull { provider ->
-                provider.supportedPackages.any { pkg ->
-                    packageName.contains(pkg, ignoreCase = true) || pkg.contains(packageName, ignoreCase = true)
-                }
-            } ?: when {
-                packageName.contains("outlook", ignoreCase = true) -> OUTLOOK
-                packageName.contains("gm", ignoreCase = true) -> GMAIL
-                else -> null
+            return entries.firstOrNull { packageName in it.supportedPackages }
+        }
+
+        fun isEmailPackage(packageName: String): Boolean = fromPackageName(packageName) != null
+
+        /** conversationKey is "${packageName}_$chatTag". */
+        fun isEmailConversation(conversationKey: String): Boolean {
+            return entries.any { provider ->
+                provider.supportedPackages.any { conversationKey.startsWith("${it}_") }
             }
         }
     }

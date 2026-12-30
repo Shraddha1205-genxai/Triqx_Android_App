@@ -15,6 +15,7 @@ import com.example.triqx.data.local.NotificationDao
 import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.service.TriqxNotificationListenerService
+import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
 import com.google.gson.JsonParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -173,7 +174,7 @@ class NotificationViewModel @Inject constructor(
     // =============================
 
     private fun extractChatTag(notification: NotificationEntity): String? {
-        if (isEmailApp(notification.packageName)) {
+        if (EmailProvider.isEmailPackage(notification.packageName)) {
             val email = notification.senderEmail?.removePrefix("mailto:")?.trim()
             if (!email.isNullOrBlank()) return "email_$email"
             if (!notification.title.isNullOrBlank()) return "sender_${notification.title.trim()}"
@@ -251,7 +252,7 @@ class NotificationViewModel @Inject constructor(
 
     fun canReply(groupKey: String, notificationKey: String? = null): Boolean {
         val pkg = if (groupKey.contains(":")) groupKey.substringBefore(":") else groupKey
-        if (isEmailApp(groupKey) && (emailAccountStore.hasAccountFor(pkg) || emailAccountStore.isGmailConnected() || emailAccountStore.isOutlookConnected())) return true
+        if (EmailProvider.isEmailConversation(groupKey) && (emailAccountStore.hasAccountFor(pkg) || emailAccountStore.isGmailConnected() || emailAccountStore.isOutlookConnected())) return true
         return TriqxNotificationListenerService.instance?.canReply(groupKey, notificationKey) == true
     }
 
@@ -360,7 +361,7 @@ class NotificationViewModel @Inject constructor(
             if (groupKey != null) {
                 val current = conversationDao.findConversationByKey(groupKey)
                 val parentSubject = current?.messages?.firstOrNull { !it.subText.isNullOrBlank() }?.subText
-                val outgoingSubText = if (isEmailApp(packageName) && !parentSubject.isNullOrBlank()) {
+                val outgoingSubText = if (EmailProvider.isEmailPackage(packageName) && !parentSubject.isNullOrBlank()) {
                     if (parentSubject.startsWith("Re:", ignoreCase = true)) parentSubject else "Re: $parentSubject"
                 } else null
 
@@ -507,11 +508,6 @@ class NotificationViewModel @Inject constructor(
             val obj = JsonParser.parseString(rawJson ?: "{}").asJsonObject
             if (obj.has("contactId") && !obj.get("contactId").isJsonNull) obj.get("contactId").asInt else null
         } catch (_: Exception) { null }
-    }
-
-    private fun isEmailApp(packageName: String): Boolean {
-        return packageName.contains("gm") || packageName.contains("email")
-            || packageName.contains("outlook") || packageName.contains("mail")
     }
 
     private fun extractPackageFromGroupKey(groupKey: String): String {

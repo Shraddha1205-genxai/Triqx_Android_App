@@ -69,7 +69,7 @@ object AppNameResolver {
         return nameCache.getOrPut(packageName) {
             when {
                 packageName.contains("whatsapp", ignoreCase = true) -> "WhatsApp"
-                packageName.contains("gm", ignoreCase = true) || packageName.contains("gmail", ignoreCase = true) -> "Gmail"
+                packageName == "com.google.android.gm" -> "Gmail"
                 packageName.contains("outlook", ignoreCase = true) -> "Outlook"
                 packageName.contains("slack", ignoreCase = true) -> "Slack"
                 packageName.contains("telegram", ignoreCase = true) -> "Telegram"

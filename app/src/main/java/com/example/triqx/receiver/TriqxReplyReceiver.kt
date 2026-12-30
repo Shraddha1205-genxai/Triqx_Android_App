@@ -16,6 +16,7 @@ import com.example.triqx.data.local.NotificationDao
 import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.service.TriqxAssistantNotificationManager
 import com.example.triqx.service.TriqxNotificationListenerService
+import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -106,7 +107,7 @@ class TriqxReplyReceiver : BroadcastReceiver() {
                 val currentConv = conversationDao.getConversationByKey(groupKey).firstOrNull()
                 val targetReceiver = EmailUtils.cleanEmail(receiverIdentifier) ?: EmailUtils.cleanEmail(currentConv?.receiverIdentifier)
 
-                if (isEmailApp(packageName) && emailReplyDispatcher.canReply(packageName, targetReceiver)) {
+                if (EmailProvider.isEmailPackage(packageName) && emailReplyDispatcher.canReply(packageName, targetReceiver)) {
                     val contact = contactId?.let { contactDao.getContactById(it).first() }
                     val rawSender = senderIdentifier ?: currentConv?.senderIdentifier ?: contact?.primaryEmail
                     val cleanEmail = EmailUtils.cleanEmail(rawSender)?.removePrefix("mailto:")?.trim()
@@ -169,7 +170,7 @@ class TriqxReplyReceiver : BroadcastReceiver() {
     ) {
         Log.w(TAG, "RemoteInput failed for $packageName. Executing fallback...")
 
-        if (isEmailApp(packageName)) {
+        if (EmailProvider.isEmailPackage(packageName)) {
             sendViaEmailIntent(context, packageName, replyText, contactId, senderIdentifier, contactOrTitle)
         } else {
             copyToClipboardAndLaunch(context, packageName, replyText)
@@ -267,7 +268,7 @@ class TriqxReplyReceiver : BroadcastReceiver() {
         // 2. Conversation Entity
         val current = conversationDao.findConversationByKey(conversationKey)
         val parentSubject = current?.messages?.firstOrNull { !it.subText.isNullOrBlank() }?.subText
-        val outgoingSubText = if (isEmailApp(packageName) && !parentSubject.isNullOrBlank()) {
+        val outgoingSubText = if (EmailProvider.isEmailPackage(packageName) && !parentSubject.isNullOrBlank()) {
             if (parentSubject.startsWith("Re:", ignoreCase = true)) parentSubject else "Re: $parentSubject"
         } else null
 
@@ -299,10 +300,5 @@ class TriqxReplyReceiver : BroadcastReceiver() {
         conversationDao.upsertPreservingAiSettings(entityToSave)
 
         Log.i(TAG, "===> [CONVERSATION TABLE OUTGOING] key='$conversationKey', title='$cleanTitle', replyText='$replyText', totalMsgs=${updatedMessages.size}")
-    }
-
-    private fun isEmailApp(packageName: String): Boolean {
-        return packageName.contains("gm") || packageName.contains("email") ||
-               packageName.contains("outlook") || packageName.contains("mail")
     }
 }

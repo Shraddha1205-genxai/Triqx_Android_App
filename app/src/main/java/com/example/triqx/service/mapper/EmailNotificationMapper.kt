@@ -5,6 +5,7 @@ import android.app.Person
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import com.example.triqx.data.local.ContactEntity
+import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
 import com.google.gson.JsonParser
 
@@ -18,10 +19,7 @@ import com.google.gson.JsonParser
 class EmailNotificationMapper : NotificationMapper {
 
     override fun canHandle(packageName: String): Boolean {
-        return packageName.contains("gm", ignoreCase = true) ||
-               packageName.contains("email", ignoreCase = true) ||
-               packageName.contains("outlook", ignoreCase = true) ||
-               packageName.contains("mail", ignoreCase = true)
+        return EmailProvider.isEmailPackage(packageName)
     }
 
     override fun parse(
