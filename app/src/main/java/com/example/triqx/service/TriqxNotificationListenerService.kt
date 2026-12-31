@@ -39,7 +39,7 @@ internal val NON_MESSAGE_CATEGORIES = setOf(
 
 /**
  * Service responsible for intercepting system notifications.
- * Automatically persists reply actions to ReplyActionStore (L1 RAM + L2 Disk),
+ * Keeps reply actions in ReplyActionStore (memory only),
  * stores conversation data in Room, and generates AI smart replies.
  */
 @AndroidEntryPoint
@@ -172,7 +172,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
         }
         Log.i(TAG, "===> Attempting to send reply: \"$message\" for key='$conversationKey'")
 
-        // 1. Retrieve action from unified store (checks RAM first, then Disk)
+        // 1. Retrieve action from unified store
         val action = replyActionStore.get(conversationKey)
             ?: (notificationKey?.let { findActionInActive(it) })
             ?: findActionInActiveByConversationKey(conversationKey)

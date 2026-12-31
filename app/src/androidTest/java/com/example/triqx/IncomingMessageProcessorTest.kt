@@ -56,7 +56,7 @@ class IncomingMessageProcessorTest {
             db.contactDao(),
             repository,
             PriorityAiManager(BackendPriorityAiService(offline, gson, session, repository, context), db.obligationDao(), ActivityLogger(db.activityLogDao())),
-            ReplyActionStore(context),
+            ReplyActionStore(),
             NotificationMapperRegistry(),
             context
         )
