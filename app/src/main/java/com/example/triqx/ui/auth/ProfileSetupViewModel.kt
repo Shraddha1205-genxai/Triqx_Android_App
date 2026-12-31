@@ -3,6 +3,9 @@ package com.example.triqx.ui.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.triqx.data.repository.AuthRepository
+import com.example.triqx.ui.components.addTyped
+import com.example.triqx.ui.components.looksLikeEmail
+import com.example.triqx.ui.components.looksLikePhone
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +28,9 @@ data class ProfileSetupUiState(
     val newPhoneInput: String = "",
     val newEmailInput: String = "",
     val isSaving: Boolean = false,
-    val firstNameError: String? = null
+    val firstNameError: String? = null,
+    val phoneError: String? = null,
+    val emailError: String? = null
 ) {
     val allPhoneNumbers: List<String>
         get() = if (primaryPhoneNumber.isNotBlank()) {
@@ -86,19 +91,18 @@ class ProfileSetupViewModel @Inject constructor(
 
     fun onNewPhoneInputChange(phone: String) {
         val digits = phone.filter { it.isDigit() || it == '+' || it == ' ' }.take(15)
-        _uiState.update { it.copy(newPhoneInput = digits) }
+        _uiState.update { it.copy(newPhoneInput = digits, phoneError = null) }
     }
 
-    fun onAddPhoneNumber() {
-        val phone = _uiState.value.newPhoneInput.trim()
-        if (phone.length >= 8 && !_uiState.value.allPhoneNumbers.contains(phone)) {
-            _uiState.update {
-                it.copy(
-                    additionalPhoneNumbers = it.additionalPhoneNumbers + phone,
-                    newPhoneInput = ""
-                )
-            }
+    /** Adds the typed phone number. False, with an error shown, if it isn't one. */
+    fun onAddPhoneNumber(): Boolean {
+        val state = _uiState.value
+        val phones = addTyped(state.allPhoneNumbers, state.newPhoneInput, ::looksLikePhone)
+        _uiState.update {
+            if (phones == null) it.copy(phoneError = "Enter a full phone number")
+            else it.copy(additionalPhoneNumbers = phones - it.primaryPhoneNumber, newPhoneInput = "")
         }
+        return phones != null
     }
 
     fun onRemoveAdditionalPhone(phone: String) {
@@ -108,19 +112,18 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun onNewEmailInputChange(email: String) {
-        _uiState.update { it.copy(newEmailInput = email.trim()) }
+        _uiState.update { it.copy(newEmailInput = email.trim(), emailError = null) }
     }
 
-    fun onAddEmail() {
-        val email = _uiState.value.newEmailInput.trim()
-        if (email.contains("@") && email.contains(".") && !_uiState.value.emails.contains(email)) {
-            _uiState.update {
-                it.copy(
-                    emails = it.emails + email,
-                    newEmailInput = ""
-                )
-            }
+    /** Adds the typed email. False, with an error shown, if it isn't one. */
+    fun onAddEmail(): Boolean {
+        val state = _uiState.value
+        val emails = addTyped(state.emails, state.newEmailInput, ::looksLikeEmail)
+        _uiState.update {
+            if (emails == null) it.copy(emailError = "Enter a full email address")
+            else it.copy(emails = emails, newEmailInput = "")
         }
+        return emails != null
     }
 
     fun onRemoveEmail(email: String) {
@@ -130,11 +133,15 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun onSaveProfile() {
-        val state = _uiState.value
-        if (state.firstName.trim().isBlank()) {
-            _uiState.update { it.copy(firstNameError = "First name is mandatory") }
+        if (_uiState.value.firstName.isBlank()) {
+            _uiState.update { it.copy(firstNameError = "Enter a name") }
             return
         }
+        // Text that was typed but not added is saved too
+        val phonesAreValid = onAddPhoneNumber()
+        val emailsAreValid = onAddEmail()
+        if (!phonesAreValid || !emailsAreValid) return
+        val state = _uiState.value
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }

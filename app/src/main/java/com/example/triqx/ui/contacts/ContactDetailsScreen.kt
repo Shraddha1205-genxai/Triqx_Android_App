@@ -31,11 +31,11 @@ import com.example.triqx.ui.theme.PixelAvatarColors
 fun ContactDetailsScreen(
     contactId: Int,
     viewModel: ContactViewModel,
+    onEdit: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val contact by viewModel.getContactById(contactId).collectAsState(initial = null)
-    var showEditDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,7 +60,7 @@ fun ContactDetailsScreen(
                     actions = {
                         if (contact != null) {
                             Button(
-                                onClick = { showEditDialog = true },
+                                onClick = onEdit,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.padding(end = 8.dp)
                             ) {
@@ -240,25 +240,6 @@ fun ContactDetailsScreen(
                 if (!currentContact.about.isNullOrBlank()) {
                     PixelDetailCard(icon = TriqxIcons.Info, label = "About / Notes", value = currentContact.about)
                 }
-            }
-
-            if (showEditDialog) {
-                AddEditContactDialog(
-                    contactToEdit = currentContact,
-                    onDismiss = { showEditDialog = false },
-                    onSave = { displayName, officialName, phoneNumbers, emails, about ->
-                        viewModel.updateContact(
-                            currentContact.copy(
-                                displayName = displayName,
-                                officialName = officialName,
-                                phoneNumbers = phoneNumbers,
-                                emails = emails,
-                                about = about
-                            )
-                        )
-                        showEditDialog = false
-                    }
-                )
             }
         } ?: run {
             Box(

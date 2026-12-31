@@ -26,7 +26,8 @@ class ContactViewModel @Inject constructor(
         phoneNumbers: List<String> = emptyList(),
         emails: List<String> = emptyList(),
         about: String? = null,
-        lookupKey: String? = null
+        lookupKey: String? = null,
+        onSaved: () -> Unit = {}
     ) {
         viewModelScope.launch {
             contactDao.insertContact(
@@ -39,10 +40,12 @@ class ContactViewModel @Inject constructor(
                     lookupKey = lookupKey
                 )
             )
+            onSaved()
         }
     }
 
-    fun updateContact(contact: ContactEntity) {
+    /** [onSaved] runs once the contact is stored: closing the page earlier would cancel the save. */
+    fun updateContact(contact: ContactEntity, onSaved: () -> Unit) {
         viewModelScope.launch {
             contactDao.updateContact(
                 contact.copy(
@@ -53,6 +56,7 @@ class ContactViewModel @Inject constructor(
                     about = contact.about?.trim()?.takeIf { it.isNotEmpty() }
                 )
             )
+            onSaved()
         }
     }
 

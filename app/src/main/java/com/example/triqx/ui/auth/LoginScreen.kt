@@ -341,7 +341,7 @@ private fun OtpVerificationExpressive(
                     TextButton(
                         onClick = onChangeNumber,
                         contentPadding = PaddingValues(horizontal = Dimens.SpacingMicro, vertical = 0.dp),
-                        modifier = Modifier.height(28.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Text(
                             text = "Edit",

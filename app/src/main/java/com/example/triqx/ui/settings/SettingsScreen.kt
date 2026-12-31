@@ -47,7 +47,6 @@ import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxCard
 import com.example.triqx.ui.components.TriqxHeader
 import com.example.triqx.ui.components.triqxHeaderClearance
-import com.example.triqx.ui.profile.EditProfileDialog
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.PixelAvatarColors
 
@@ -55,6 +54,7 @@ import com.example.triqx.ui.theme.PixelAvatarColors
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onNavigateToEditProfile: () -> Unit,
     onNavigateToAboutYou: () -> Unit,
     onNavigateToActivity: () -> Unit,
     header: HeaderActions,
@@ -62,7 +62,6 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val userProfile by viewModel.userProfile.collectAsState()
-    var showEditProfileDialog by remember { mutableStateOf(false) }
     var showAiConfigDialog by remember { mutableStateOf(false) }
     var showLogoutConfirmDialog by remember { mutableStateOf(false) }
     var managingAccount by remember { mutableStateOf<EmailAccountEntity?>(null) }
@@ -168,7 +167,7 @@ fun SettingsScreen(
                         PixelAvatarColors.getColorsForName(profile.fullName.ifBlank { "User" })
                     }
                     TriqxCard(
-                        onClick = { showEditProfileDialog = true },
+                        onClick = onNavigateToEditProfile,
                         contentPadding = PaddingValues(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingStandard)
                     ) {
                         Row(
@@ -400,18 +399,6 @@ fun SettingsScreen(
                 managingAccount = null
             },
             onDismiss = { managingAccount = null }
-        )
-    }
-
-    // Edit Profile Dialog
-    if (showEditProfileDialog && userProfile != null) {
-        EditProfileDialog(
-            userProfile = userProfile!!,
-            onDismiss = { showEditProfileDialog = false },
-            onSave = { updated ->
-                viewModel.updateUserProfile(updated)
-                showEditProfileDialog = false
-            }
         )
     }
 

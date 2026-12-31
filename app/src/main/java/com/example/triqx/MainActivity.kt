@@ -51,6 +51,7 @@ import com.example.triqx.ui.auth.ProfileSetupViewModel
 import com.example.triqx.ui.apps.AppSelectionScreen
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.contacts.ContactDetailsScreen
+import com.example.triqx.ui.contacts.ContactFormScreen
 import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.filters.PriorityFiltersScreen
 import com.example.triqx.ui.home.ChatScreen
@@ -62,6 +63,7 @@ import com.example.triqx.ui.notifications.NotificationHistoryScreen
 import com.example.triqx.ui.notifications.NotificationViewModel
 import com.example.triqx.ui.priority.PriorityScreen
 import com.example.triqx.ui.priority.PriorityViewModel
+import com.example.triqx.ui.profile.EditProfileScreen
 import com.example.triqx.ui.settings.AboutYouScreen
 import com.example.triqx.ui.settings.ActivityScreen
 import com.example.triqx.ui.settings.SettingsScreen
@@ -177,6 +179,11 @@ class MainActivity : ComponentActivity() {
                     onOpenAboutYou = { navController.navigate("about_you") { launchSingleTop = true } },
                     onOpenActivity = { navController.navigate("activity") { launchSingleTop = true } }
                 )
+                val openContactForm: (Int?) -> Unit = { contactId ->
+                    navController.navigate("contact_form" + contactId?.let { "?contactId=$it" }.orEmpty()) {
+                        launchSingleTop = true
+                    }
+                }
                 val currentBaseRoute = currentRoute?.substringBefore('?')
                 val showBottomBar = currentBaseRoute in topLevelRoutes
 
@@ -383,7 +390,8 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToAppSelection = { navController.navigate("app_selection") },
                                 onNavigateToContactDetail = { contactId ->
                                     navController.navigate("contact_details/$contactId")
-                                }
+                                },
+                                onNavigateToContactForm = openContactForm
                             )
                         }
                         composable("contacts") {
@@ -397,7 +405,8 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToAppSelection = { navController.navigate("app_selection") },
                                 onNavigateToContactDetail = { contactId ->
                                     navController.navigate("contact_details/$contactId")
-                                }
+                                },
+                                onNavigateToContactForm = openContactForm
                             )
                         }
                         composable("apps") {
@@ -411,7 +420,8 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToAppSelection = { navController.navigate("app_selection") },
                                 onNavigateToContactDetail = { contactId ->
                                     navController.navigate("contact_details/$contactId")
-                                }
+                                },
+                                onNavigateToContactForm = openContactForm
                             )
                         }
                         composable("debug") {
@@ -439,6 +449,9 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 header = headerActions,
                                 viewModel = settingsViewModel,
+                                onNavigateToEditProfile = {
+                                    navController.navigate("edit_profile") { launchSingleTop = true }
+                                },
                                 onNavigateToAboutYou = { navController.navigate("about_you") },
                                 onNavigateToActivity = { navController.navigate("activity") },
                                 onLogout = {
@@ -465,6 +478,29 @@ class MainActivity : ComponentActivity() {
                                 onNavigateBack = { navController.popBackStack() }
                             )
                         }
+                        composable("edit_profile") {
+                            userProfile?.let { profile ->
+                                EditProfileScreen(
+                                    profile = profile,
+                                    onSave = settingsViewModel::updateUserProfile,
+                                    onClose = { navController.popBackStack() }
+                                )
+                            }
+                        }
+                        composable(
+                            route = "contact_form?contactId={contactId}",
+                            arguments = listOf(navArgument("contactId") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            })
+                        ) { backStackEntry ->
+                            ContactFormScreen(
+                                // Ids start at 1, so 0 means a new contact
+                                contactId = backStackEntry.arguments?.getInt("contactId")?.takeIf { it > 0 },
+                                viewModel = hiltViewModel(),
+                                onClose = { navController.popBackStack() }
+                            )
+                        }
                         composable("activity") {
                             ActivityScreen(
                                 viewModel = hiltViewModel(),
@@ -486,6 +522,7 @@ class MainActivity : ComponentActivity() {
                             ContactDetailsScreen(
                                 contactId = contactId,
                                 viewModel = hiltViewModel(),
+                                onEdit = { openContactForm(contactId) },
                                 onNavigateBack = { navController.popBackStack() }
                             )
                         }

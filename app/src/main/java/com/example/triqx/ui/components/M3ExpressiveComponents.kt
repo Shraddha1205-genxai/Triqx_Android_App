@@ -205,7 +205,7 @@ fun M3StepTopBar(
         if (onBack != null) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = TriqxIcons.ArrowBack,
@@ -214,7 +214,7 @@ fun M3StepTopBar(
                 )
             }
         } else {
-            Spacer(modifier = Modifier.size(40.dp))
+            Spacer(modifier = Modifier.size(48.dp))
         }
 
         // Animated Capsule Step Indicators
@@ -253,7 +253,7 @@ fun M3StepTopBar(
         }
 
         // Same width as the back button, so the indicators stay centred
-        Spacer(modifier = Modifier.size(40.dp))
+        Spacer(modifier = Modifier.size(48.dp))
     }
 }
 

@@ -38,7 +38,6 @@ import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxHeader
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.components.triqxHeaderClearance
-import com.example.triqx.ui.contacts.AddEditContactDialog
 import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.contacts.GoogleContactCard
 import com.example.triqx.ui.contacts.rememberContactPicker
@@ -60,6 +59,8 @@ fun PriorityFiltersScreen(
     initialTab: String = "apps",
     onNavigateToAppSelection: () -> Unit,
     onNavigateToContactDetail: (Int) -> Unit,
+    /** Null adds a new contact. */
+    onNavigateToContactForm: (Int?) -> Unit,
     header: HeaderActions
 ) {
     var selectedTab by remember {
@@ -83,8 +84,6 @@ fun PriorityFiltersScreen(
     // Contacts State
     val contacts by contactViewModel.priorityContacts.collectAsState()
     var showAddChoiceSheet by remember { mutableStateOf(false) }
-    var showFormDialog by remember { mutableStateOf(false) }
-    var contactBeingEdited by remember { mutableStateOf<ContactEntity?>(null) }
     var contactToRemove by remember { mutableStateOf<ContactEntity?>(null) }
 
     val shownApps = remember(distinctApps, searchQuery) {
@@ -322,10 +321,7 @@ fun PriorityFiltersScreen(
                                     GoogleContactCard(
                                         contact = contact,
                                         onClick = { onNavigateToContactDetail(contact.id) },
-                                        onEdit = {
-                                            contactBeingEdited = contact
-                                            showFormDialog = true
-                                        },
+                                        onEdit = { onNavigateToContactForm(contact.id) },
                                         onDelete = { contactToRemove = contact }
                                     )
                                 }
@@ -531,8 +527,7 @@ fun PriorityFiltersScreen(
                         .fillMaxWidth()
                         .clickable {
                             showAddChoiceSheet = false
-                            contactBeingEdited = null
-                            showFormDialog = true
+                            onNavigateToContactForm(null)
                         }
                 ) {
                     Row(
@@ -614,41 +609,5 @@ fun PriorityFiltersScreen(
                 }
             }
         }
-    }
-
-    // Manual Form Add/Edit Dialog
-    if (showFormDialog) {
-        AddEditContactDialog(
-            contactToEdit = contactBeingEdited,
-            onDismiss = {
-                showFormDialog = false
-                contactBeingEdited = null
-            },
-            onSave = { displayName, officialName, phoneNumbers, emails, about ->
-                val editing = contactBeingEdited
-                if (editing != null) {
-                    contactViewModel.updateContact(
-                        editing.copy(
-                            displayName = displayName,
-                            officialName = officialName,
-                            phoneNumbers = phoneNumbers,
-                            emails = emails,
-                            about = about
-                        )
-                    )
-                } else {
-                    contactViewModel.addContact(
-                        displayName = displayName,
-                        officialName = officialName,
-                        phoneNumbers = phoneNumbers,
-                        emails = emails,
-                        about = about,
-                        lookupKey = null
-                    )
-                }
-                showFormDialog = false
-                contactBeingEdited = null
-            }
-        )
     }
 }
