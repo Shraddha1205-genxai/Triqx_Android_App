@@ -27,7 +27,7 @@ import com.example.triqx.ui.theme.Dimens
 val DockFadeHeight = 16.dp
 
 /**
- * The soft fade drawn just above a bottom panel (docked search bar, chat composer): scrolling
+ * The soft fade drawn just above a bottom panel (docked search bar): scrolling
  * content fades into the page background instead of meeting a hard edge.
  */
 @Composable

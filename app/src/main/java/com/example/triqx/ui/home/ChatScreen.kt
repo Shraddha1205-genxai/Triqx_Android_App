@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -28,21 +27,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
-import androidx.compose.animation.core.animate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
-import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -92,8 +76,6 @@ import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.components.ChatTime
-import com.example.triqx.ui.components.DockFadeEdge
-import com.example.triqx.ui.navigation.TriqxBottomBarHeight
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -147,9 +129,6 @@ fun ChatScreen(
         }
     }
 
-    // Hairline under the header only while older messages are scrolled beneath it
-    val showTopDivider by remember { derivedStateOf { listState.canScrollBackward } }
-
     // Show "jump to latest" once the newest messages are scrolled out of view
     val showJumpToLatest by remember {
         derivedStateOf {
@@ -167,9 +146,11 @@ fun ChatScreen(
         }
     }
 
+    val chatColors = chatColors()
+
     Scaffold(
         topBar = {
-          Column {
+          Surface(color = chatColors.panel, shadowElevation = 2.dp) {
             TopAppBar(
                 title = {
                     if (conversation != null) {
@@ -237,16 +218,14 @@ fun ChatScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 )
             )
-            if (showTopDivider) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            }
           }
         },
-        contentWindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
-        containerColor = MaterialTheme.colorScheme.background
+        // The reply panel pads itself, so its colour reaches the bottom edge of the screen
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = chatColors.wallpaper
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -277,6 +256,7 @@ fun ChatScreen(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
+                    ChatWallpaper(modifier = Modifier.matchParentSize())
                     if (chronologicalMessages.isEmpty()) {
                         Text(
                             text = "No messages in this conversation",
@@ -323,9 +303,6 @@ fun ChatScreen(
                             }
                         }
 
-                        // Same soft fade as above the docked search bar on pages with a bottom bar
-                        DockFadeEdge(modifier = Modifier.align(Alignment.BottomCenter))
-
                         JumpToLatestButton(
                             visible = showJumpToLatest,
                             onClick = { scope.launch { listState.animateScrollToItem(chatItems.lastIndex) } },
@@ -336,14 +313,27 @@ fun ChatScreen(
                     }
                 }
 
-                // Composer + suggested replies. Laid out like the docked search bar on pages with a
-                // bottom bar: the input pill sits where the search bar is, and the reply chips take
-                // the bottom bar's place underneath it.
+                // Reply panel: suggested replies above the message box
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.background
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    color = chatColors.panel,
+                    shadowElevation = 8.dp
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                            .padding(top = Dimens.SpacingMicro, bottom = Dimens.SpacingSmall)
+                    ) {
+                        SmartReplies(
+                            replies = smartReplies,
+                            isLoading = isLoadingReplies,
+                            onRegenerate = { viewModel.regenerateRepliesForGroup(conversation) },
+                            onPick = { replyText ->
+                                manualReplyText = TextFieldValue(replyText, TextRange(replyText.length))
+                            }
+                        )
                         ReplyComposer(
                             value = manualReplyText,
                             onValueChange = { manualReplyText = it },
@@ -366,21 +356,6 @@ fun ChatScreen(
                                 }
                             }
                         )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(TriqxBottomBarHeight),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            SmartRepliesBar(
-                                replies = smartReplies,
-                                isLoading = isLoadingReplies,
-                                onRegenerate = { viewModel.regenerateRepliesForGroup(conversation) },
-                                onPick = { replyText ->
-                                    manualReplyText = TextFieldValue(replyText, TextRange(replyText.length))
-                                }
-                            )
-                        }
                     }
                 }
             }
@@ -818,7 +793,8 @@ private fun DaySeparator(label: String) {
     ) {
         Surface(
             shape = RoundedCornerShape(Dimens.ChipCornerRadius),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            color = chatColors().incoming,
+            shadowElevation = 1.dp
         ) {
             Text(
                 text = label,
@@ -939,7 +915,7 @@ private fun JumpToLatestButton(visible: Boolean, onClick: () -> Unit, modifier: 
     ) {
         SmallFloatingActionButton(
             onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = chatColors().panel,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Icon(TriqxIcons.KeyboardArrowDown, contentDescription = "Jump to latest message")
@@ -947,144 +923,70 @@ private fun JumpToLatestButton(visible: Boolean, onClick: () -> Unit, modifier: 
     }
 }
 
-/** How far the suggestion row must be pulled right to regenerate, and the furthest it can travel. */
-private val PullThreshold = 64.dp
-private val PullMax = 96.dp
-
-/**
- * AI reply suggestions in a horizontally scrolling row, with no header or button:
- * pull the row to the right (from its start) and release to generate new suggestions.
- * A refresh icon is revealed while pulling, with a haptic tick once release will trigger it.
- */
+/** AI reply suggestions: a title with a refresh button, and a row of chips that scrolls sideways. */
 @Composable
-private fun SmartRepliesBar(
+private fun SmartReplies(
     replies: List<String>,
     isLoading: Boolean,
     onRegenerate: () -> Unit,
     onPick: (String) -> Unit
 ) {
-    val density = LocalDensity.current
-    val haptics = LocalHapticFeedback.current
-    val thresholdPx = with(density) { PullThreshold.toPx() }
-    val maxPullPx = with(density) { PullMax.toPx() }
-    val currentOnRegenerate by rememberUpdatedState(onRegenerate)
-    val currentIsLoading by rememberUpdatedState(isLoading)
-
-    var pullPx by remember { mutableFloatStateOf(0f) }
-    val progress = (pullPx / thresholdPx).coerceIn(0f, 1f)
-    val armed = pullPx >= thresholdPx
-
-    LaunchedEffect(armed) {
-        if (armed) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-    }
-
-    val pullConnection = remember(thresholdPx, maxPullPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                // Dragging back to the left first undoes the pull, before scrolling the chips.
-                if (pullPx > 0f && available.x < 0f) {
-                    val used = maxOf(available.x, -pullPx)
-                    pullPx += used
-                    return Offset(used, 0f)
-                }
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // The row is already at its start and the finger keeps moving right: grow the pull.
-                if (source == NestedScrollSource.UserInput && available.x > 0f && !currentIsLoading) {
-                    pullPx = (pullPx + available.x * 0.5f).coerceAtMost(maxPullPx)
-                    return Offset(available.x, 0f)
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pullPx <= 0f) return Velocity.Zero
-                if (pullPx >= thresholdPx) currentOnRegenerate()
-                animate(initialValue = pullPx, targetValue = 0f) { value, _ -> pullPx = value }
-                return available
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Dimens.SpacingStandard, end = Dimens.SpacingMicro),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingCompact)
+    ) {
+        Icon(
+            TriqxIcons.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(Dimens.IconSizeSmall)
+        )
+        Text(
+            text = "Suggested replies",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onRegenerate, enabled = !isLoading) {
+            Icon(
+                TriqxIcons.Refresh,
+                contentDescription = "Get new suggestions",
+                modifier = Modifier.size(Dimens.IconSizeMedium)
+            )
         }
     }
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics {
-                customActions = listOf(
-                    CustomAccessibilityAction("Regenerate reply suggestions") {
-                        currentOnRegenerate()
-                        true
-                    }
-                )
-            }
+            .heightIn(min = 48.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Dimens.SpacingStandard),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Revealed behind the chips as they are pulled
-        Icon(
-            imageVector = TriqxIcons.Refresh,
-            contentDescription = null,
-            tint = if (armed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = Dimens.SpacingStandard)
-                .size(Dimens.IconSizeMedium)
-                .graphicsLayer {
-                    alpha = progress
-                    rotationZ = progress * 270f
-                    scaleX = 0.6f + 0.4f * progress
-                    scaleY = 0.6f + 0.4f * progress
-                }
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(pullPx.roundToInt(), 0) }
-                .nestedScroll(pullConnection)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = Dimens.SpacingStandard),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            when {
-                isLoading -> listOf(132.dp, 176.dp, 104.dp).forEach { SmartReplyPlaceholder(it) }
-                replies.isEmpty() -> Row(
-                    modifier = Modifier.padding(vertical = Dimens.SpacingSmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMicro)
-                ) {
-                    Icon(
-                        TriqxIcons.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "Pull right to get reply suggestions",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                else -> replies.forEach { reply -> SmartReplyChip(text = reply, onClick = { onPick(reply) }) }
-            }
+        when {
+            isLoading -> listOf(132.dp, 176.dp, 104.dp).forEach { SmartReplyPlaceholder(it) }
+            replies.isEmpty() -> Text(
+                text = "Tap refresh to get suggestions",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            else -> replies.forEach { reply -> SmartReplyChip(text = reply, onClick = { onPick(reply) }) }
         }
     }
 }
 
 @Composable
 private fun SmartReplyChip(text: String, onClick: () -> Unit) {
-    val borderBrush = Brush.horizontalGradient(
-        listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
-        )
-    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(Dimens.ChipCornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, borderBrush)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Text(
             text = text,
@@ -1119,8 +1021,7 @@ private fun SmartReplyPlaceholder(width: Dp) {
 }
 
 /**
- * Full-width pill composer with the send button inside it. Same height, colour and side insets
- * as the docked search bar, so the input sits exactly where the search bar does on other pages.
+ * Full-width pill composer with the send button inside it, the same height as the search bar.
  * It grows upwards for multi-line messages; the buttons stay on the bottom line.
  */
 @Composable
@@ -1131,15 +1032,6 @@ private fun ReplyComposer(
     onSend: () -> Unit
 ) {
     val canSend = value.text.isNotBlank()
-    val sendContainer by animateColorAsState(
-        targetValue = if (canSend) MaterialTheme.colorScheme.primary else Color.Transparent,
-        label = "sendContainer"
-    )
-    val sendContent by animateColorAsState(
-        targetValue = if (canSend) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-        label = "sendContent"
-    )
     // Single-line height equals the search bar: 20sp line + 15dp above and below = 50dp.
     val textVerticalPadding = (Dimens.SearchBarHeight - 20.dp) / 2
     val buttonSize = 38.dp
@@ -1211,10 +1103,10 @@ private fun ReplyComposer(
                     .padding(bottom = buttonBottomInset)
                     .size(buttonSize),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = sendContainer,
-                    contentColor = sendContent,
-                    disabledContainerColor = sendContainer,
-                    disabledContentColor = sendContent
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.primary,
+                    disabledContentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(
@@ -1245,7 +1137,7 @@ fun GoogleMessageBubble(
         !message.senderName.equals(groupTitle, ignoreCase = true) &&
         !message.senderName.equals("You", ignoreCase = true)
 
-    val round = 16.dp
+    val round = 18.dp
     val tail = if (isFirstInGroup) 4.dp else round
     val bubbleShape = if (isFromYou) {
         RoundedCornerShape(topStart = round, topEnd = tail, bottomEnd = round, bottomStart = round)
@@ -1253,9 +1145,9 @@ fun GoogleMessageBubble(
         RoundedCornerShape(topStart = tail, topEnd = round, bottomEnd = round, bottomStart = round)
     }
 
-    // Your messages: solid ink bubble. Theirs: light grey.
+    // Your messages: solid ink bubble. Theirs: a light card on the wallpaper.
     val bubbleColor = if (isFromYou) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.surfaceContainerHigh
+    else chatColors().incoming
     val textColor = if (isFromYou) MaterialTheme.colorScheme.onPrimary
     else MaterialTheme.colorScheme.onSurface
     val subTextColor = if (isFromYou) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
@@ -1286,6 +1178,7 @@ fun GoogleMessageBubble(
             color = bubbleColor,
             modifier = Modifier
                 .widthIn(max = maxBubbleWidth)
+                .shadow(1.dp, bubbleShape)
                 .clip(bubbleShape)
                 .combinedClickable(
                     onClick = {},
