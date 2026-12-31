@@ -18,8 +18,11 @@ data class ObligationEntity(
     val dueTimestamp: Long? = null,                              // When action is required, if applicable
     val urgency: ObligationUrgency = ObligationUrgency.Medium,
     val amount: Double? = null,                                  // Optional, for financial items
-    val status: String = "Pending",                              // Pending, In Progress, Done, Dismissed
+    val status: String = "Pending",                              // Pending, In Progress, Done, Dismissed, Deleted (kept so it is not added again)
     val conversationKey: String? = null,                         // Link to the original notification conversation
-    val completedAt: Long? = null,                               // When the user marked it done
+    val completedAt: Long? = null,                               // When it was done, dismissed or deleted
     val confidence: Float = 1.0f                                 // How confident AI is (0.0 to 1.0)
 )
+
+val ObligationEntity.isOpen: Boolean
+    get() = status !in setOf("Done", "Dismissed", "Deleted")

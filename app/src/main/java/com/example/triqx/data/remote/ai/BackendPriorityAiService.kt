@@ -3,11 +3,12 @@ package com.example.triqx.data.remote.ai
 import android.content.Context
 import android.util.Log
 import com.example.triqx.data.local.ChatMessage
-import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.UserSessionManager
 import com.example.triqx.data.remote.auth.requireAuth
 import com.example.triqx.data.remote.dto.ExtractObligationsRequest
 import com.example.triqx.data.remote.dto.ExtractObligationsResponse
+import com.example.triqx.data.remote.dto.KnownItemDto
+import com.example.triqx.data.remote.dto.ObligationDto
 import com.example.triqx.data.remote.dto.ReplyMessageDto
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.utils.Constants
@@ -54,11 +55,11 @@ class BackendPriorityAiService @Inject constructor(
     }
 
     suspend fun extractObligations(
-        conversationKey: String,
         conversationTitle: String,
         packageName: String,
-        messages: List<ChatMessage>
-    ): List<ObligationEntity> = withContext(Dispatchers.IO) {
+        messages: List<ChatMessage>,
+        knownItems: List<KnownItemDto>
+    ): List<ObligationDto> = withContext(Dispatchers.IO) {
         if (messages.isEmpty()) return@withContext emptyList()
 
         val baseUrl = openAiRepository.backendBaseUrl.value
@@ -76,7 +77,8 @@ class BackendPriorityAiService @Inject constructor(
         val requestPayload = ExtractObligationsRequest(
             appPackage = packageName,
             conversationTitle = conversationTitle,
-            messages = dtoList
+            messages = dtoList,
+            knownItems = knownItems
         )
 
         if (!sessionManager.isLoggedIn.value) {
@@ -131,23 +133,8 @@ class BackendPriorityAiService @Inject constructor(
                 }
 
                 val parsed = gson.fromJson(body, ExtractObligationsResponse::class.java)
-                val now = System.currentTimeMillis()
-                val items = parsed.obligations.map { dto ->
-                    ObligationEntity(
-                        title = dto.title,
-                        category = dto.categoryEnum,
-                        identity = dto.identity.ifBlank { conversationTitle },
-                        createdAt = now,
-                        dueTimestamp = dto.dueTimestamp,
-                        urgency = dto.urgencyEnum,
-                        amount = dto.amount,
-                        status = "Pending",
-                        conversationKey = conversationKey,
-                        confidence = dto.confidence
-                    )
-                }
-                Log.i(TAG, "Successfully extracted ${items.size} obligation(s) from response.")
-                items
+                Log.i(TAG, "Successfully extracted ${parsed.obligations.size} obligation(s) from response.")
+                parsed.obligations
             }
         } catch (e: CancellationException) {
             throw e

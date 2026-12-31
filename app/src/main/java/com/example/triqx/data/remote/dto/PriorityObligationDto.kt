@@ -14,10 +14,28 @@ data class ExtractObligationsRequest(
     val conversationTitle: String,
     @SerializedName("messages")
     val messages: List<ReplyMessageDto>,
+    @SerializedName("knownItems")
+    val knownItems: List<KnownItemDto>,
     @SerializedName("clientNow")
     val clientNow: Long = System.currentTimeMillis(),
     @SerializedName("timeZone")
     val timeZone: String = java.util.TimeZone.getDefault().id
+)
+
+/** An item Triqx already holds for the conversation, so the AI can update or close it. */
+data class KnownItemDto(
+    @SerializedName("id")
+    val id: Long,
+    @SerializedName("title")
+    val title: String,
+    @SerializedName("category")
+    val category: String,
+    @SerializedName("amount")
+    val amount: Double?,
+    @SerializedName("dueTimestamp")
+    val dueTimestamp: Long?,
+    @SerializedName("status")
+    val status: String
 )
 
 /**
@@ -37,7 +55,12 @@ data class ObligationDto(
     @SerializedName("amount")
     val amount: Double? = null,
     @SerializedName("confidence")
-    val confidence: Float = 1.0f
+    val confidence: Float = 1.0f,
+    /** "new", "update" or "done". Missing from older backends, which only return new items. */
+    @SerializedName("action")
+    val action: String? = null,
+    @SerializedName("itemId")
+    val itemId: Long? = null
 ) {
     val categoryEnum: ObligationCategory
         get() = ObligationCategory.fromString(category)

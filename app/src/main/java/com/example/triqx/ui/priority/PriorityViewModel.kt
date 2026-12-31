@@ -70,9 +70,10 @@ class PriorityViewModel @Inject constructor(
         }
     }
 
+    /** Hides the item but keeps its row, so the next message in the chat does not add it again. */
     fun delete(id: Long) {
         viewModelScope.launch {
-            obligationDao.deleteById(id)
+            obligationDao.updateStatus(id, "Deleted", System.currentTimeMillis())
         }
     }
 

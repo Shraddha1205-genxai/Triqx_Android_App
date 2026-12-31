@@ -4,13 +4,93 @@ import android.util.Log
 import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ObligationDao
 import com.example.triqx.data.local.ObligationEntity
+import com.example.triqx.data.local.isOpen
+import com.example.triqx.data.remote.dto.KnownItemDto
+import com.example.triqx.data.remote.dto.ObligationDto
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val MAX_KNOWN_ITEMS = 30
+
+/** Every open item, then the most recently closed ones until there are 30 in total. */
+internal fun knownItems(items: List<ObligationEntity>): List<KnownItemDto> {
+    val (open, closed) = items.partition { it.isOpen }
+    val recentlyClosed = closed
+        .sortedByDescending { it.completedAt ?: it.createdAt }
+        .take((MAX_KNOWN_ITEMS - open.size).coerceAtLeast(0))
+    return (open + recentlyClosed).map {
+        KnownItemDto(
+            id = it.id,
+            title = it.title,
+            category = it.category.name,
+            amount = it.amount,
+            dueTimestamp = it.dueTimestamp,
+            status = if (it.isOpen) "open" else "closed"
+        )
+    }
+}
+
 /**
- * Extracts obligations through the backend.
- * Handles deduplication and persistence to ObligationDao.
+ * Decides what to save from the AI's proposals. It may only change an open item of this conversation,
+ * and never adds one whose title is already there in any status.
  */
+internal fun obligationChanges(
+    conversationKey: String,
+    conversationTitle: String,
+    existing: List<ObligationEntity>,
+    proposals: List<ObligationDto>,
+    now: Long
+): List<ObligationEntity> {
+    val items = existing.toMutableList()
+    val changes = mutableListOf<ObligationEntity>()
+
+    for (proposal in proposals) {
+        val index = items.indexOfFirst { it.id == proposal.itemId && it.isOpen }
+        when (proposal.action) {
+            "update" -> if (index >= 0) {
+                val current = items[index]
+                items[index] = current.copy(
+                    title = proposal.title.ifBlank { current.title },
+                    dueTimestamp = proposal.dueTimestamp ?: current.dueTimestamp,
+                    urgency = proposal.urgencyEnum,
+                    amount = proposal.amount ?: current.amount
+                )
+                changes += items[index]
+            }
+            "done" -> if (index >= 0) {
+                items[index] = items[index].copy(status = "Done", completedAt = now)
+                changes += items[index]
+            }
+            "new", null -> if (items.none { sameTitle(it.title, proposal.title) }) {
+                val item = ObligationEntity(
+                    title = proposal.title,
+                    category = proposal.categoryEnum,
+                    identity = proposal.identity.ifBlank { conversationTitle },
+                    createdAt = now,
+                    dueTimestamp = proposal.dueTimestamp,
+                    urgency = proposal.urgencyEnum,
+                    amount = proposal.amount,
+                    conversationKey = conversationKey,
+                    confidence = proposal.confidence
+                )
+                items += item
+                changes += item
+            }
+        }
+    }
+    return changes
+}
+
+private val NOT_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{M}\\p{N}]")
+
+/** Ignores case, spaces and punctuation: "Pay ₹5,000 rent" is the same as "pay 5000 rent." */
+private fun sameTitle(a: String, b: String): Boolean =
+    a.replace(NOT_LETTER_OR_DIGIT, "").equals(b.replace(NOT_LETTER_OR_DIGIT, ""), ignoreCase = true)
+
+/** Keeps a conversation's obligations up to date with its latest messages. */
 @Singleton
 class PriorityAiManager @Inject constructor(
     private val backendPriorityAiService: BackendPriorityAiService,
@@ -21,55 +101,28 @@ class PriorityAiManager @Inject constructor(
         private const val TAG = "PriorityAiManager"
     }
 
-    /**
-     * Extracts obligations from recent conversation messages and saves new items to Room.
-     * Prevents duplicate insertions if a matching obligation already exists.
-     */
+    // One check at a time per conversation, so the next one already knows what this one saved.
+    private val checkLocks = ConcurrentHashMap<String, Mutex>()
+
     suspend fun extractAndSaveObligations(
         conversationKey: String,
         conversationTitle: String,
         packageName: String,
         messages: List<ChatMessage>
-    ): List<ObligationEntity> {
-        Log.i(TAG, "===> [PRIORITY EXTRACTION STARTED] key='$conversationKey', title='$conversationTitle', pkg='$packageName', msgs=${messages.size}")
-        val extracted = try {
-            backendPriorityAiService.extractObligations(
-                conversationKey = conversationKey,
+    ) {
+        checkLocks.computeIfAbsent(conversationKey) { Mutex() }.withLock {
+            val proposals = backendPriorityAiService.extractObligations(
                 conversationTitle = conversationTitle,
                 packageName = packageName,
-                messages = messages
+                messages = messages,
+                knownItems = knownItems(obligationDao.getByConversationKey(conversationKey))
             )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error extracting obligations: ${e.message}", e)
-            emptyList()
-        }
+            if (proposals.isEmpty()) return
 
-        if (extracted.isEmpty()) {
-            Log.i(TAG, "===> [PRIORITY EXTRACTION FINISHED] No obligations identified for key '$conversationKey'")
-            return emptyList()
-        }
-
-        // Fetch currently active obligations for this conversation to prevent duplicate cards
-        val existingActive = obligationDao.getActiveByConversationKey(conversationKey)
-
-        val newlySaved = mutableListOf<ObligationEntity>()
-        for (item in extracted) {
-            val isDuplicate = existingActive.any { existing ->
-                existing.title.equals(item.title, ignoreCase = true) ||
-                (existing.amount != null && existing.amount == item.amount && existing.category == item.category)
-            }
-
-            if (!isDuplicate) {
-                val insertedId = obligationDao.insert(item)
-                val savedItem = item.copy(id = insertedId)
-                newlySaved.add(savedItem)
-                Log.i(TAG, "===> [PRIORITY OBLIGATION SAVED]: '${item.title}' (ID: $insertedId, Urgency: ${item.urgency.name})")
-            } else {
-                Log.d(TAG, "Skipping duplicate obligation '${item.title}' for key '$conversationKey'")
+            obligationDao.applyChanges(conversationKey) { existing ->
+                obligationChanges(conversationKey, conversationTitle, existing, proposals, System.currentTimeMillis())
+                    .also { Log.i(TAG, "'$conversationKey': ${proposals.size} proposed, ${it.size} applied") }
             }
         }
-
-        Log.i(TAG, "===> [PRIORITY EXTRACTION FINISHED] key='$conversationKey', totalExtracted=${extracted.size}, newlySaved=${newlySaved.size}")
-        return newlySaved
     }
 }
