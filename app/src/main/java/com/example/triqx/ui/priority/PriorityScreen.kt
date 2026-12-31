@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -166,8 +168,12 @@ fun PriorityScreen(
     // Look the item up again so the sheet always shows current data (and closes if it is gone).
     val sheetItem = sheetItemId?.let { id -> active.firstOrNull { it.id == id } }
     if (sheetItem != null) {
+        val chatTitle by produceState<String?>(null, sheetItem.conversationKey) {
+            value = sheetItem.conversationKey?.let { viewModel.chatTitle(it) }
+        }
         ObligationSheet(
             obligation = sheetItem,
+            chatTitle = chatTitle,
             now = now,
             actions = actions,
             onClose = { sheetItemId = null }
@@ -531,10 +537,49 @@ private fun SwipeableRow(
 
 // ─── Details & actions sheet ─────────────────────────────────────────────────
 
+/** Says "after" because the AI doesn't report which message the item is in. Items from before this only know their chat. */
+@Composable
+private fun WhyIsThisHere(obligation: ObligationEntity, chatTitle: String?, now: Long) {
+    val reason = when {
+        obligation.sourceSender != null -> "Added after this message from ${obligation.sourceSender}"
+        chatTitle != null -> "Found in your chat with $chatTitle"
+        else -> return
+    }
+    Spacer(Modifier.height(Dimens.SpacingStandard))
+    Text(
+        text = "Why is this here?",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    Text(
+        text = reason,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    obligation.sourceText?.let {
+        Text(
+            text = "“$it”",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = Dimens.SpacingMicro)
+        )
+    }
+    obligation.sourceTimestamp?.let {
+        Text(
+            text = PriorityTime.relativePast(it, now),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ObligationSheet(
     obligation: ObligationEntity,
+    chatTitle: String?,
     now: Long,
     actions: ObligationActions,
     onClose: () -> Unit
@@ -557,6 +602,7 @@ private fun ObligationSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(bottom = Dimens.SpacingStandard)
         ) {
@@ -610,6 +656,7 @@ private fun ObligationSheet(
                         }
                     }
                 }
+                WhyIsThisHere(obligation, chatTitle, now)
             }
 
             Spacer(Modifier.height(Dimens.SpacingStandard))

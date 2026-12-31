@@ -1,5 +1,6 @@
 package com.example.triqx
 
+import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
 import com.example.triqx.data.remote.ai.knownItems
@@ -51,6 +52,31 @@ class ObligationChangesTest {
         val changed = apply(listOf(item(1, "Pay rent")), ObligationDto("Pay rent", action = "done", itemId = 1)).single()
 
         assertEquals(item(1, "Pay rent", "Done", now), changed)
+    }
+
+    @Test
+    fun onlyNewItemsTakeTheSourceMessage() {
+        val old = item(1, "Pay rent").copy(sourceSender = "Ravi", sourceText = "Rent please", sourceTimestamp = 5)
+        val message = ChatMessage("Asha", bodyText = "x".repeat(400), timestamp = 900)
+
+        val (updated, closed, added) = obligationChanges(
+            "chat", "Asha", listOf(old, old.copy(id = 2, title = "Call Ravi")),
+            listOf(
+                ObligationDto("Pay January rent", action = "update", itemId = 1),
+                ObligationDto("Call Ravi", action = "done", itemId = 2),
+                ObligationDto("Send the file", action = "new")
+            ),
+            now, message
+        )
+
+        for (kept in listOf(updated, closed)) {
+            assertEquals("Ravi", kept.sourceSender)
+            assertEquals("Rent please", kept.sourceText)
+            assertEquals(5L, kept.sourceTimestamp)
+        }
+        assertEquals("Asha", added.sourceSender)
+        assertEquals(300, added.sourceText!!.length)
+        assertEquals(900L, added.sourceTimestamp)
     }
 
     @Test

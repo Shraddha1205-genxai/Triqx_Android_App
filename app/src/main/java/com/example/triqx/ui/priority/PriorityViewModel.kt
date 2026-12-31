@@ -2,6 +2,7 @@ package com.example.triqx.ui.priority
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.triqx.data.local.ConversationDao
 import com.example.triqx.data.local.ObligationDao
 import com.example.triqx.data.local.ObligationEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,7 +15,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PriorityViewModel @Inject constructor(
-    private val obligationDao: ObligationDao
+    private val obligationDao: ObligationDao,
+    private val conversationDao: ConversationDao
 ) : ViewModel() {
 
     val activeObligations: StateFlow<List<ObligationEntity>> = obligationDao
@@ -38,6 +40,10 @@ class PriorityViewModel @Inject constructor(
     val activeCount: StateFlow<Int> = obligationDao
         .getActiveCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    /** Name of the chat an item came from, or null when that chat is gone. */
+    suspend fun chatTitle(conversationKey: String): String? =
+        conversationDao.findConversationByKey(conversationKey)?.title
 
     fun markDone(id: Long) {
         viewModelScope.launch {

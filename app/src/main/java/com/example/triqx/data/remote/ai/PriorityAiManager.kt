@@ -14,6 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val MAX_KNOWN_ITEMS = 30
+private const val MAX_SOURCE_CHARS = 300
 
 /** Every open item, then the most recently closed ones until there are 30 in total. */
 internal fun knownItems(items: List<ObligationEntity>): List<KnownItemDto> {
@@ -35,14 +36,16 @@ internal fun knownItems(items: List<ObligationEntity>): List<KnownItemDto> {
 
 /**
  * Decides what to save from the AI's proposals. It may only change an open item of this conversation,
- * and never adds one whose title is already there in any status.
+ * and never adds one whose title is already there in any status. A new item remembers [source], the message
+ * that led to the check; later changes keep it.
  */
 internal fun obligationChanges(
     conversationKey: String,
     conversationTitle: String,
     existing: List<ObligationEntity>,
     proposals: List<ObligationDto>,
-    now: Long
+    now: Long,
+    source: ChatMessage? = null
 ): List<ObligationEntity> {
     val items = existing.toMutableList()
     val changes = mutableListOf<ObligationEntity>()
@@ -74,7 +77,10 @@ internal fun obligationChanges(
                     urgency = proposal.urgencyEnum,
                     amount = proposal.amount,
                     conversationKey = conversationKey,
-                    confidence = proposal.confidence
+                    confidence = proposal.confidence,
+                    sourceSender = source?.senderName?.ifBlank { conversationTitle },
+                    sourceText = source?.bodyText?.take(MAX_SOURCE_CHARS),
+                    sourceTimestamp = source?.timestamp
                 )
                 items += item
                 changes += item
@@ -119,8 +125,10 @@ class PriorityAiManager @Inject constructor(
             )
             if (proposals.isEmpty()) return
 
+            // Messages are newest first, and a check always starts with an incoming one
+            val source = messages.firstOrNull { !it.isFromYou }
             obligationDao.applyChanges(conversationKey) { existing ->
-                obligationChanges(conversationKey, conversationTitle, existing, proposals, System.currentTimeMillis())
+                obligationChanges(conversationKey, conversationTitle, existing, proposals, System.currentTimeMillis(), source)
                     .also { Log.i(TAG, "'$conversationKey': ${proposals.size} proposed, ${it.size} applied") }
             }
         }
