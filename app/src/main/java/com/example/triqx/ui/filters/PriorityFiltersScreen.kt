@@ -653,25 +653,25 @@ fun PriorityFiltersScreen(
                 showFormDialog = false
                 contactBeingEdited = null
             },
-            onSave = { formData ->
+            onSave = { displayName, officialName, phoneNumbers, emails, about ->
                 val editing = contactBeingEdited
                 if (editing != null) {
                     contactViewModel.updateContact(
                         editing.copy(
-                            displayName = formData.displayName,
-                            officialName = formData.officialName,
-                            phoneNumbers = formData.phoneNumbers,
-                            emails = formData.emails,
-                            about = formData.about
+                            displayName = displayName,
+                            officialName = officialName,
+                            phoneNumbers = phoneNumbers,
+                            emails = emails,
+                            about = about
                         )
                     )
                 } else {
                     contactViewModel.addContact(
-                        displayName = formData.displayName,
-                        officialName = formData.officialName,
-                        phoneNumbers = formData.phoneNumbers,
-                        emails = formData.emails,
-                        about = formData.about,
+                        displayName = displayName,
+                        officialName = officialName,
+                        phoneNumbers = phoneNumbers,
+                        emails = emails,
+                        about = about,
                         lookupKey = null
                     )
                 }

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -517,14 +516,14 @@ private fun TriqxFilterChip(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = if (isSelected) {
-            MaterialTheme.colorScheme.secondaryContainer
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
             color = if (isSelected) {
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             }
@@ -550,7 +549,7 @@ private fun TriqxFilterChip(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
+                    MaterialTheme.colorScheme.onPrimary
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
@@ -624,20 +623,17 @@ fun WhatsAppConversationCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMedium)
         ) {
-            // Squircle Avatar (No shadow, no extra Surface/div wrapper)
-            AppIcon(
+            ConversationAvatar(
+                title = groupTitle,
                 packageName = group.packageName,
-                appName = groupTitle,
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable {
-                        if (group.contact != null) {
-                            onViewContact("contact_id_${group.contact.id}")
-                        } else {
-                            onClick()
-                        }
+                size = 46.dp,
+                onClick = {
+                    if (group.contact != null) {
+                        onViewContact("contact_id_${group.contact.id}")
+                    } else {
+                        onClick()
                     }
+                }
             )
 
             // Middle: Name, VIP badge, and Recent Message Preview

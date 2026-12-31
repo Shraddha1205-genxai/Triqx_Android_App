@@ -209,20 +209,6 @@ fun AppSelectionScreen(
                         Icon(TriqxIcons.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = {
-                    Button(
-                        onClick = {
-                            viewModel.saveSelectedApps(selectedPackages.toSet(), apps)
-                            onNavigateBack()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        Icon(TriqxIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Save (${selectedPackages.size})", fontWeight = FontWeight.Bold)
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -243,6 +229,8 @@ fun AppSelectionScreen(
                         shape = Dimens.CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                             .height(50.dp)
                     ) {

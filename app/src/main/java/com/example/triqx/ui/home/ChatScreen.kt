@@ -86,7 +86,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.triqx.data.local.ChatMessage
-import com.example.triqx.ui.components.AppIcon
 import com.example.triqx.ui.notifications.Conversation
 import com.example.triqx.ui.notifications.NotificationViewModel
 import com.example.triqx.service.email.EmailProvider
@@ -416,20 +415,11 @@ fun ChatScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shadowElevation = 1.dp
-                    ) {
-                        AppIcon(
-                            packageName = conversation.packageName,
-                            appName = conversation.title,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(4.dp)
-                        )
-                    }
+                    ConversationAvatar(
+                        title = conversation.title,
+                        packageName = conversation.packageName,
+                        size = 48.dp
+                    )
 
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
@@ -842,7 +832,7 @@ private fun DaySeparator(label: String) {
 }
 
 /**
- * Header title: app icon, name, VIP badge and one subtitle line. Email threads show the
+ * Header title: avatar, name, VIP badge and one subtitle line. Email threads show the
  * addresses; chats show the source app and when the last message arrived.
  */
 @Composable
@@ -873,13 +863,10 @@ private fun ConversationTitle(
             .clickable(onClick = onClick)
             .padding(horizontal = Dimens.SpacingMicro, vertical = Dimens.SpacingMicro)
     ) {
-        // Same squircle app icon as the Home list
-        AppIcon(
+        ConversationAvatar(
+            title = conversation.title,
             packageName = conversation.packageName,
-            appName = conversation.title,
-            modifier = Modifier
-                .size(Dimens.IconSizeAvatar)
-                .clip(Dimens.SquircleShape)
+            size = Dimens.IconSizeAvatar
         )
 
         Column(modifier = Modifier.weight(1f)) {

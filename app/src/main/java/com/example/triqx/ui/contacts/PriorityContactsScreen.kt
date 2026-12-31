@@ -6,7 +6,6 @@ import android.net.Uri
 import android.provider.ContactsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -23,14 +22,6 @@ import com.example.triqx.ui.theme.PixelAvatarColors
 
 
 
-
-data class ContactFormData(
-    val displayName: String,
-    val officialName: String?,
-    val phoneNumbers: List<String>,
-    val emails: List<String>,
-    val about: String?
-)
 
 @Composable
 fun GoogleContactCard(
@@ -135,114 +126,6 @@ fun GoogleContactCard(
             thickness = 0.5.dp
         )
     }
-}
-
-@Composable
-fun AddEditContactDialog(
-    contactToEdit: ContactEntity?,
-    onDismiss: () -> Unit,
-    onSave: (ContactFormData) -> Unit
-) {
-    var displayName by remember { mutableStateOf(contactToEdit?.displayName ?: "") }
-    var officialName by remember { mutableStateOf(contactToEdit?.officialName ?: "") }
-    var phonesInput by remember { mutableStateOf(contactToEdit?.phoneNumbers?.joinToString(", ") ?: "") }
-    var emailsInput by remember { mutableStateOf(contactToEdit?.emails?.joinToString(", ") ?: "") }
-    var about by remember { mutableStateOf(contactToEdit?.about ?: "") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = Dimens.DialogShape,
-        title = {
-            Text(
-                text = if (contactToEdit == null) "Add Priority Contact" else "Edit Contact",
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = displayName,
-                    onValueChange = { displayName = it },
-                    label = { Text("Display Name *") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = officialName,
-                    onValueChange = { officialName = it },
-                    label = { Text("Official / Legal Name") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = phonesInput,
-                    onValueChange = { phonesInput = it },
-                    label = { Text("Phone Numbers (comma-separated)") },
-                    placeholder = { Text("+91 9876543210, +91 9123456789") },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = emailsInput,
-                    onValueChange = { emailsInput = it },
-                    label = { Text("Emails (comma-separated)") },
-                    placeholder = { Text("name@example.com, work@company.com") },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = about,
-                    onValueChange = { about = it },
-                    label = { Text("Notes / About") },
-                    maxLines = 2,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (displayName.isNotBlank()) {
-                        val parsedPhones = phonesInput.split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-                        val parsedEmails = emailsInput.split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-
-                        onSave(
-                            ContactFormData(
-                                displayName = displayName.trim(),
-                                officialName = officialName.trim().ifEmpty { null },
-                                phoneNumbers = parsedPhones,
-                                emails = parsedEmails,
-                                about = about.trim().ifEmpty { null }
-                            )
-                        )
-                    }
-                },
-                enabled = displayName.isNotBlank(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Save", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
 }
 
 fun fetchContactDetails(context: Context, contactUri: Uri): ContactDetails? {
