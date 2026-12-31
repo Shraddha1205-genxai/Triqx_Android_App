@@ -15,19 +15,19 @@ sealed class BottomNavItem(
     object Home : BottomNavItem(
         route = "home",
         title = "Home",
-        iconRes = LucideR.drawable.lucide_ic_message_circle
+        iconRes = LucideR.drawable.lucide_ic_house
     )
 
     object Priority : BottomNavItem(
         route = "priority",
         title = "Priority",
-        iconRes = LucideR.drawable.lucide_ic_square_check
+        iconRes = LucideR.drawable.lucide_ic_list_todo
     )
 
     object Filters : BottomNavItem(
         route = "filters",
         title = "Filters",
-        iconRes = LucideR.drawable.lucide_ic_shapes
+        iconRes = LucideR.drawable.lucide_ic_funnel
     )
 
     object Contacts : BottomNavItem(
