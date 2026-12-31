@@ -13,7 +13,7 @@ import androidx.room.TypeConverters
         ObligationEntity::class
     ],
     version = 14,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

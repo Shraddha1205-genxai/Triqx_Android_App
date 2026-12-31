@@ -72,7 +72,8 @@ object DatabaseModule {
             "triqx_database"
         )
         .addMigrations(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
-        .fallbackToDestructiveMigration()
+        // Versions 1 to 9 have no migrations. From 10 on, a missing migration must fail instead of wiping data.
+        .fallbackToDestructiveMigrationFrom(false, 1, 2, 3, 4, 5, 6, 7, 8, 9)
         .build()
     }
 
