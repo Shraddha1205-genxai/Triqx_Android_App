@@ -4,6 +4,7 @@ import com.example.triqx.ui.theme.TriqxIcons
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -34,7 +35,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -138,10 +139,29 @@ fun ChatScreen(
         }
     }
 
-    // Auto-scroll to latest message when messages update or keyboard opens
+    // Search in this chat: null while closed
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    val isSearching = searchQuery != null && conversation != null
+    val matches = remember(chatItems, searchQuery) {
+        val query = searchQuery.orEmpty()
+        chatItems.indices.filter { (chatItems[it] as? ChatListItem.Message)?.message?.matches(query) == true }
+    }
+    // Place in [matches], which run from oldest to newest; starts at the newest one
+    var pickedMatch by rememberSaveable(searchQuery) { mutableStateOf<Int?>(null) }
+    val currentMatch = (pickedMatch ?: matches.lastIndex).coerceAtMost(matches.lastIndex)
+    val currentMatchItem = matches.getOrNull(currentMatch)
+    LaunchedEffect(currentMatchItem, searchQuery) {
+        if (currentMatchItem != null) listState.animateScrollToItem(currentMatchItem)
+    }
+    BackHandler(enabled = isSearching) { searchQuery = null }
+
+    // Auto-scroll to latest message when messages update or the keyboard opens, but never away from a search
     val isImeVisible = WindowInsets.isImeVisible
-    LaunchedEffect(chronologicalMessages.size, isImeVisible) {
-        if (chronologicalMessages.isNotEmpty()) {
+    LaunchedEffect(chronologicalMessages.size) {
+        if (chronologicalMessages.isNotEmpty() && !isSearching) listState.animateScrollToItem(chatItems.lastIndex)
+    }
+    LaunchedEffect(isImeVisible) {
+        if (isImeVisible && chronologicalMessages.isNotEmpty() && !isSearching) {
             listState.animateScrollToItem(chatItems.lastIndex)
         }
     }
@@ -151,7 +171,15 @@ fun ChatScreen(
     Scaffold(
         topBar = {
           Surface(color = chatColors.panel, shadowElevation = 2.dp) {
-            TopAppBar(
+            if (isSearching) ChatSearchTopBar(
+                query = searchQuery.orEmpty(),
+                onQueryChange = { searchQuery = it },
+                position = matches.size - currentMatch,
+                matchCount = matches.size,
+                onOlder = { pickedMatch = currentMatch - 1 },
+                onNewer = { pickedMatch = currentMatch + 1 },
+                onClose = { searchQuery = null }
+            ) else TopAppBar(
                 title = {
                     if (conversation != null) {
                         ConversationTitle(
@@ -170,6 +198,13 @@ fun ChatScreen(
                 },
                 actions = {
                     if (conversation != null) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                TriqxIcons.Search,
+                                contentDescription = "Search in this chat",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         IconButton(onClick = { showDetailsSheet = true }) {
                             Icon(
                                 TriqxIcons.Tune,
@@ -275,22 +310,24 @@ fun ChatScreen(
                                 bottom = Dimens.SpacingMedium
                             )
                         ) {
-                            items(
+                            itemsIndexed(
                                 items = chatItems,
-                                key = { item ->
+                                key = { _, item ->
                                     when (item) {
                                         is ChatListItem.DayHeader -> item.id
                                         is ChatListItem.Message ->
                                             "${item.message.timestamp}_${item.message.senderName}_${item.message.bodyText.hashCode()}"
                                     }
                                 }
-                            ) { item ->
+                            ) { index, item ->
                                 when (item) {
                                     is ChatListItem.DayHeader -> DaySeparator(ChatTime.dayLabel(item.timestamp))
                                     is ChatListItem.Message -> GoogleMessageBubble(
                                         message = item.message,
                                         groupTitle = conversation.title,
                                         isFirstInGroup = item.isFirstInGroup,
+                                        searchQuery = searchQuery.orEmpty(),
+                                        isCurrentMatch = index == currentMatchItem,
                                         onImageClick = { uri -> fullScreenImageUri = uri },
                                         onLongPress = { message ->
                                             if (message.bodyText.isNotBlank()) {
@@ -1133,6 +1170,8 @@ fun GoogleMessageBubble(
     message: ChatMessage,
     groupTitle: String,
     isFirstInGroup: Boolean = true,
+    searchQuery: String = "",
+    isCurrentMatch: Boolean = false,
     onImageClick: ((String) -> Unit)? = null,
     onLongPress: ((ChatMessage) -> Unit)? = null
 ) {
@@ -1160,6 +1199,8 @@ fun GoogleMessageBubble(
     else MaterialTheme.colorScheme.onSurface
     val subTextColor = if (isFromYou) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
     else MaterialTheme.colorScheme.onSurfaceVariant
+
+    fun highlighted(text: String) = highlightMatches(text, searchQuery, isCurrentMatch, textColor, bubbleColor)
 
     val maxBubbleWidth = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
 
@@ -1194,10 +1235,9 @@ fun GoogleMessageBubble(
                 )
         ) {
             Column(modifier = Modifier.padding(horizontal = Dimens.SpacingMedium, vertical = Dimens.SpacingSmall)) {
-                if (!message.subText.isNullOrBlank()) {
-                    val subjectDisplay = message.subText.removePrefix("Subject:").trim()
+                message.subject?.let { subject ->
                     Text(
-                        text = subjectDisplay,
+                        text = highlighted(subject),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (isFromYou) MaterialTheme.colorScheme.onPrimary
@@ -1224,7 +1264,7 @@ fun GoogleMessageBubble(
 
                 if (message.bodyText.isNotBlank()) {
                     Text(
-                        text = message.bodyText,
+                        text = highlighted(message.bodyText),
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor
                     )

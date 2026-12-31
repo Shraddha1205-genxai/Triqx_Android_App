@@ -3,6 +3,7 @@ package com.example.triqx
 import com.example.triqx.data.local.ContactEntity
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.ui.filters.contactMatches
+import com.example.triqx.ui.home.matchRanges
 import com.example.triqx.ui.priority.searchTasks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,14 @@ class SearchTest {
         listOf("1500", "1,500", "₹1,500", "1500.00", "15").forEach { assertEquals(it, listOf(1L), find(it)) }
         assertEquals(listOf(4L), find("99.5"))
         assertEquals(emptyList<Long>(), find("500"))
+    }
+
+    @Test
+    fun findsEveryPlaceInAMessage() {
+        assertEquals(listOf(0..3, 10..13), matchRanges("Rent, the rent", " rent "))
+        assertEquals(listOf(0..1, 2..3), matchRanges("aaaa", "aa"))
+        assertEquals(emptyList<IntRange>(), matchRanges("Rent", " "))
+        assertEquals(emptyList<IntRange>(), matchRanges("Rent", "bill"))
     }
 
     @Test
