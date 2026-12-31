@@ -117,18 +117,7 @@ fun ChatScreen(
     // Messages with a date separator before the first message of each day
     val chatItems = remember(chronologicalMessages) { buildChatItems(chronologicalMessages) }
 
-    var showOverflowMenu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
-    // Source app name (e.g. "WhatsApp") for the header subtitle
-    val appLabel = remember(conversation?.packageName) {
-        conversation?.packageName?.let { pkg ->
-            runCatching {
-                val pm = context.packageManager
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            }.getOrNull()
-        }
-    }
 
     // Show "jump to latest" once the newest messages are scrolled out of view
     val showJumpToLatest by remember {
@@ -170,103 +159,32 @@ fun ChatScreen(
 
     Scaffold(
         topBar = {
-          Surface(color = chatColors.panel, shadowElevation = 2.dp) {
-            if (isSearching) ChatSearchTopBar(
-                query = searchQuery.orEmpty(),
-                onQueryChange = { searchQuery = it },
-                position = matches.size - currentMatch,
-                matchCount = matches.size,
-                onOlder = { pickedMatch = currentMatch - 1 },
-                onNewer = { pickedMatch = currentMatch + 1 },
-                onClose = { searchQuery = null }
-            ) else TopAppBar(
-                title = {
-                    if (conversation != null) {
-                        ConversationTitle(
-                            conversation = conversation,
-                            appLabel = appLabel,
-                            onClick = { showDetailsSheet = true }
-                        )
-                    } else {
-                        Text("Chat", fontWeight = FontWeight.Bold)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(TriqxIcons.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    if (conversation != null) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                TriqxIcons.Search,
-                                contentDescription = "Search in this chat",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        IconButton(onClick = { showDetailsSheet = true }) {
-                            Icon(
-                                TriqxIcons.Tune,
-                                contentDescription = "Reply settings",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { showOverflowMenu = true }) {
-                                Icon(
-                                    TriqxIcons.MoreVert,
-                                    contentDescription = "More options",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false }
-                            ) {
-                                if (conversation.contact != null) {
-                                    DropdownMenuItem(
-                                        text = { Text("View contact") },
-                                        leadingIcon = { Icon(TriqxIcons.Contacts, contentDescription = null) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            onViewContact("contact_id_${conversation.contact.id}")
-                                        }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text("Clear conversation", color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = {
-                                        Icon(
-                                            TriqxIcons.DeleteSweep,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showDismissDialog = true
-                                    }
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+            if (isSearching) {
+                ChatSearchTopBar(
+                    query = searchQuery.orEmpty(),
+                    onQueryChange = { searchQuery = it },
+                    position = matches.size - currentMatch,
+                    matchCount = matches.size,
+                    onOlder = { pickedMatch = currentMatch - 1 },
+                    onNewer = { pickedMatch = currentMatch + 1 },
+                    onClose = { searchQuery = null }
                 )
-            )
-          }
+            } else {
+                ChatHeader(
+                    conversation = conversation,
+                    onBack = onNavigateBack,
+                    onSearch = { searchQuery = "" },
+                    onOpenReplySettings = { showDetailsSheet = true },
+                    onViewContact = onViewContact,
+                    onClearConversation = { showDismissDialog = true }
+                )
+            }
         },
         // The reply panel pads itself, so its colour reaches the bottom edge of the screen
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = chatColors.wallpaper
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             if (conversation == null) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -306,7 +224,8 @@ fun ChatScreen(
                             contentPadding = PaddingValues(
                                 start = Dimens.SpacingMedium,
                                 end = Dimens.SpacingMedium,
-                                top = Dimens.SpacingSmall,
+                                // Messages scroll behind the floating header; the first one starts below it
+                                top = innerPadding.calculateTopPadding(),
                                 bottom = Dimens.SpacingMedium
                             )
                         ) {
@@ -845,103 +764,6 @@ private fun DaySeparator(label: String) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Dimens.SpacingMedium, vertical = Dimens.SpacingMicro)
-            )
-        }
-    }
-}
-
-/**
- * Header title: avatar, name, VIP badge and one subtitle line. Email threads show the
- * addresses; chats show the source app and when the last message arrived.
- */
-@Composable
-private fun ConversationTitle(
-    conversation: Conversation,
-    appLabel: String?,
-    onClick: () -> Unit
-) {
-    val senderEmail = EmailUtils.cleanEmail(conversation.senderIdentifier)
-        ?.takeIf { it.isNotBlank() && !it.equals(conversation.title, ignoreCase = true) }
-    val receiverEmail = EmailUtils.cleanEmail(conversation.receiverIdentifier)?.takeIf { it.isNotBlank() }
-    val lastActivity = remember(conversation.latestTimestamp) {
-        val label = ChatTime.listLabel(conversation.latestTimestamp)
-        "Last message " + if (label == "Yesterday") "yesterday" else label
-    }
-    val subtitle = if (senderEmail != null || receiverEmail != null) {
-        listOfNotNull(senderEmail, receiverEmail?.let { "to $it" }).joinToString("  ·  ")
-    } else {
-        listOfNotNull(appLabel, lastActivity).joinToString("  ·  ")
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMedium),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.SpacingMedium))
-            .clickable(onClick = onClick)
-            .padding(horizontal = Dimens.SpacingMicro, vertical = Dimens.SpacingMicro)
-    ) {
-        ConversationAvatar(
-            title = conversation.title,
-            packageName = conversation.packageName,
-            size = Dimens.IconSizeAvatar
-        )
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingCompact)
-            ) {
-                Text(
-                    text = conversation.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (conversation.contact != null) {
-                    VipBadge()
-                }
-            }
-            if (subtitle.isNotBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun VipBadge() {
-    Surface(
-        shape = RoundedCornerShape(Dimens.SpacingSmall),
-        color = MaterialTheme.colorScheme.primaryContainer
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Dimens.SpacingCompact, vertical = Dimens.SpacingNano),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingNano)
-        ) {
-            Icon(
-                TriqxIcons.Star,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(10.dp)
-            )
-            Text(
-                text = "VIP",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

@@ -23,6 +23,7 @@ class ChatColors(
     val wallpaper: Color,
     val pattern: Color,
     val panel: Color,
+    val headerBorder: Color,
     val incoming: Color,
     val sendDisabled: Color,
     val onSendDisabled: Color
@@ -32,6 +33,7 @@ private val LightChatColors = ChatColors(
     wallpaper = Color(0xFFEBEBEB),
     pattern = Color(0xFFDADADA),
     panel = Color(0xFFFFFFFF),
+    headerBorder = Color(0xFFD6D6D6),
     incoming = Color(0xFFFFFFFF),
     sendDisabled = Color(0xFFC9C9C9),
     onSendDisabled = Color(0xFFFFFFFF)
@@ -41,6 +43,7 @@ private val DarkChatColors = ChatColors(
     wallpaper = Color(0xFF0B0B0B),
     pattern = Color(0xFF2A2A2A),
     panel = Color(0xFF1A1A1A),
+    headerBorder = Color(0xFF3A3A3A),
     incoming = Color(0xFF262626),
     sendDisabled = Color(0xFF3A3A3A),
     onSendDisabled = Color(0xFF8A8A8A)

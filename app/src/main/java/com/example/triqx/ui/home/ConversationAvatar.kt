@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -29,6 +30,7 @@ fun ConversationAvatar(
     title: String,
     packageName: String,
     size: Dp,
+    shape: Shape = Dimens.SquircleShape,
     onClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -40,7 +42,7 @@ fun ConversationAvatar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(Dimens.SquircleShape)
+                .clip(shape)
                 .background(background)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             contentAlignment = Alignment.Center
