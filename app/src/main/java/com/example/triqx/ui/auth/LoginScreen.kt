@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.triqx.data.model.Country
@@ -59,6 +60,7 @@ fun LoginScreen(
                 .statusBarsPadding()
                 .padding(top = Dimens.ScreenTopPadding)
                 .navigationBarsPadding()
+                .imePadding()
         ) {
             // Top Bar with Capsule Step Indicators
             M3StepTopBar(
@@ -66,9 +68,7 @@ fun LoginScreen(
                 currentStep = if (uiState.step == LoginStep.PHONE_INPUT) 0 else 1,
                 onBack = if (uiState.step == LoginStep.OTP_VERIFICATION) {
                     { viewModel.onChangePhoneNumber() }
-                } else null,
-                skipText = if (uiState.step == LoginStep.PHONE_INPUT) "Help" else null,
-                onSkip = {}
+                } else null
             )
 
             // Step Content Animated Transition
@@ -241,6 +241,7 @@ private fun PhoneInputExpressive(
                         value = uiState.phoneNumber,
                         onValueChange = onPhoneChange,
                         placeholder = "Phone number",
+                        keyboardType = KeyboardType.Phone,
                         isError = uiState.errorMessage != null
                     )
                 }

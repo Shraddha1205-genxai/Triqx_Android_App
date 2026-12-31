@@ -40,6 +40,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import com.example.triqx.ui.components.ConfirmDeleteDialog
 import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import androidx.compose.ui.text.font.FontStyle
@@ -233,7 +234,7 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     TriqxIcons.DeleteSweep,
-                                    contentDescription = "Clear All",
+                                    contentDescription = "Delete all chats",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -489,34 +490,15 @@ fun HomeScreen(
 
     // Clear Confirmation Dialog
     if (showClearConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirmDialog = false },
-            shape = Dimens.DialogShape,
-            title = {
-                Text(
-                    text = "Clear All Messages?",
-                    fontWeight = FontWeight.Bold
-                )
+        ConfirmDeleteDialog(
+            title = "Delete all chats?",
+            text = "This deletes every chat saved in Triqx and dismisses their notifications. Your messages in WhatsApp, Gmail and other apps are not affected.",
+            confirmText = "Delete all",
+            onConfirm = {
+                viewModel.clearAllPriorityNotifications()
+                Toast.makeText(context, "All chats deleted", Toast.LENGTH_SHORT).show()
             },
-            text = { Text("This will dismiss all current priority notifications from your device.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.clearAllPriorityNotifications()
-                        showClearConfirmDialog = false
-                        Toast.makeText(context, "All cleared", Toast.LENGTH_SHORT).show()
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Clear All")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { showClearConfirmDialog = false }
         )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.ui.components.AppIcon
+import com.example.triqx.ui.components.ConfirmDeleteDialog
 import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.theme.Dimens
@@ -48,6 +49,7 @@ fun NotificationHistoryScreen(
     val notifications by viewModel.allNotifications.collectAsState()
     val isEnabled by TriqxNotificationListenerService.isConnected.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
+    var showClearDialog by remember { mutableStateOf(false) }
 
     val filteredNotifications = remember(notifications, searchQuery) {
         if (searchQuery.isBlank()) {
@@ -91,7 +93,7 @@ fun NotificationHistoryScreen(
 
                 if (notifications.isNotEmpty()) {
                     IconButton(
-                        onClick = { viewModel.clearHistory() },
+                        onClick = { showClearDialog = true },
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
@@ -256,6 +258,16 @@ fun NotificationHistoryScreen(
             }
         )
       }
+    }
+
+    if (showClearDialog) {
+        ConfirmDeleteDialog(
+            title = "Delete logs and all chats?",
+            text = "This deletes the notification logs and every chat on Home, and dismisses the notifications showing on your phone.",
+            confirmText = "Delete all",
+            onConfirm = { viewModel.clearHistory() },
+            onDismiss = { showClearDialog = false }
+        )
     }
 }
 

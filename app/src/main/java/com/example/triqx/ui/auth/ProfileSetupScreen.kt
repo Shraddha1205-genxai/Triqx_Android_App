@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.triqx.ui.components.*
 import com.example.triqx.ui.theme.Dimens
@@ -48,14 +49,13 @@ fun ProfileSetupScreen(
                 .statusBarsPadding()
                 .padding(top = Dimens.ScreenTopPadding)
                 .navigationBarsPadding()
+                .imePadding()
         ) {
-            // Top Bar with Capsule Step Indicator (No Skip - Profile is required)
+            // Top Bar with Capsule Step Indicator (profile is required, so no back or skip)
             M3StepTopBar(
                 totalSteps = 2,
                 currentStep = 1,
-                onBack = null,
-                skipText = null,
-                onSkip = null
+                onBack = null
             )
 
             // Scrollable Content
@@ -211,6 +211,7 @@ fun ProfileSetupScreen(
                             value = uiState.newPhoneInput,
                             onValueChange = viewModel::onNewPhoneInputChange,
                             placeholder = "Add phone number",
+                            keyboardType = KeyboardType.Phone,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
@@ -317,6 +318,7 @@ fun ProfileSetupScreen(
                             value = uiState.newEmailInput,
                             onValueChange = viewModel::onNewEmailInputChange,
                             placeholder = "Add an email",
+                            keyboardType = KeyboardType.Email,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(

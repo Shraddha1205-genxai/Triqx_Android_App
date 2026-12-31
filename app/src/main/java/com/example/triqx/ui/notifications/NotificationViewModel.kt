@@ -23,11 +23,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -107,6 +109,11 @@ class NotificationViewModel @Inject constructor(
     // Grouped Priority Conversations (Conversation Cards from conversations table)
     // =============================
 
+    private val _conversationsLoaded = MutableStateFlow(false)
+
+    /** False only until the first database read, so an empty list can be told apart from "still loading". */
+    val conversationsLoaded: StateFlow<Boolean> = _conversationsLoaded
+
     val groupedPriorityNotifications: StateFlow<List<Conversation>> = combine(
         conversationDao.getAllConversations(),
         contactDao.getAllContacts()
@@ -114,6 +121,7 @@ class NotificationViewModel @Inject constructor(
         buildConversationCards(conversations, contacts)
     }
     .flowOn(Dispatchers.Default)
+    .onEach { _conversationsLoaded.value = true }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {

@@ -36,6 +36,7 @@ import com.example.triqx.data.local.ContactEntity
 import com.example.triqx.ui.apps.AppInfo
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.apps.GoogleAppCard
+import com.example.triqx.ui.components.ConfirmDeleteDialog
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.contacts.AddEditContactDialog
 import com.example.triqx.ui.contacts.ContactViewModel
@@ -68,6 +69,7 @@ fun PriorityFiltersScreen(
     // Apps State
     val apps by appViewModel.savedImportantApps.collectAsState()
     var editingPromptApp by remember { mutableStateOf<AppInfo?>(null) }
+    var appToRemove by remember { mutableStateOf<AppInfo?>(null) }
 
     val distinctApps = remember(apps) {
         apps.distinctBy { it.packageName }
@@ -78,6 +80,7 @@ fun PriorityFiltersScreen(
     var showAddChoiceSheet by remember { mutableStateOf(false) }
     var showFormDialog by remember { mutableStateOf(false) }
     var contactBeingEdited by remember { mutableStateOf<ContactEntity?>(null) }
+    var contactToRemove by remember { mutableStateOf<ContactEntity?>(null) }
 
     val contactPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickContact()
@@ -277,7 +280,7 @@ fun PriorityFiltersScreen(
                                         prompt = app.prompt,
                                         replyStyle = app.replyStyle,
                                         onEditPrompt = { editingPromptApp = app },
-                                        onDelete = { appViewModel.toggleImportant(app) }
+                                        onDelete = { appToRemove = app }
                                     )
                                 }
                             }
@@ -353,7 +356,7 @@ fun PriorityFiltersScreen(
                                             contactBeingEdited = contact
                                             showFormDialog = true
                                         },
-                                        onDelete = { contactViewModel.removeContact(contact) }
+                                        onDelete = { contactToRemove = contact }
                                     )
                                 }
                             }
@@ -362,6 +365,26 @@ fun PriorityFiltersScreen(
                 }
             }
         }
+    }
+
+    appToRemove?.let { app ->
+        ConfirmDeleteDialog(
+            title = "Remove ${app.appName}?",
+            text = "Its reply style and AI instructions will be deleted too.",
+            confirmText = "Remove",
+            onConfirm = { appViewModel.toggleImportant(app) },
+            onDismiss = { appToRemove = null }
+        )
+    }
+
+    contactToRemove?.let { contact ->
+        ConfirmDeleteDialog(
+            title = "Remove ${contact.displayName}?",
+            text = "They will no longer be a priority contact. Your phone's address book is not changed.",
+            confirmText = "Remove",
+            onConfirm = { contactViewModel.removeContact(contact) },
+            onDismiss = { contactToRemove = null }
+        )
     }
 
     // App AI Reply Configuration Dialog

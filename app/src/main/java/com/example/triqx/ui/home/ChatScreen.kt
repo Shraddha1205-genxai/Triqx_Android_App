@@ -109,6 +109,7 @@ fun ChatScreen(
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val groups by viewModel.groupedPriorityNotifications.collectAsStateWithLifecycle()
+    val conversationsLoaded by viewModel.conversationsLoaded.collectAsStateWithLifecycle()
     val cachedReplies by viewModel.cachedReplies.collectAsStateWithLifecycle()
     val loadingGroups by viewModel.loadingGroups.collectAsStateWithLifecycle()
 
@@ -258,7 +259,7 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (groups.isEmpty()) {
+                    if (!conversationsLoaded) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(36.dp),
                             color = MaterialTheme.colorScheme.primary

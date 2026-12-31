@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -180,9 +182,46 @@ fun TriqxEmptyState(
     }
 }
 
+/** Asks before a delete that can't be undone. */
+@Composable
+fun ConfirmDeleteDialog(
+    title: String,
+    text: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = Dimens.DialogShape,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = { Text(text) },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text(confirmText)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
 /**
  * Top bar matching Google M3 Expressive style:
- * [Back Arrow]  ─── [ Pill Indicators ] ─── [Skip / Action]
+ * [Back Arrow]  ─── [ Pill Indicators ] ───
  * Supports both Light and Dark themes dynamically.
  */
 @Composable
@@ -190,8 +229,6 @@ fun M3StepTopBar(
     totalSteps: Int,
     currentStep: Int,
     onBack: (() -> Unit)? = null,
-    skipText: String? = null,
-    onSkip: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -252,21 +289,8 @@ fun M3StepTopBar(
             }
         }
 
-        // Skip / Action Text
-        if (skipText != null && onSkip != null) {
-            TextButton(
-                onClick = onSkip,
-                contentPadding = PaddingValues(horizontal = Dimens.SpacingSmall)
-            ) {
-                Text(
-                    text = skipText,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        } else {
-            Spacer(modifier = Modifier.size(40.dp))
-        }
+        // Same width as the back button, so the indicators stay centred
+        Spacer(modifier = Modifier.size(40.dp))
     }
 }
 
@@ -328,6 +352,7 @@ fun M3ExpressiveTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
     supportingText: @Composable (() -> Unit)? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     enabled: Boolean = true,
     readOnly: Boolean = false
@@ -346,6 +371,7 @@ fun M3ExpressiveTextField(
         trailingIcon = trailingIcon,
         isError = isError,
         supportingText = supportingText,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = singleLine,
         enabled = enabled,
         readOnly = readOnly,
