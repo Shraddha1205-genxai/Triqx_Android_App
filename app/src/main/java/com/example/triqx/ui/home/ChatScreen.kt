@@ -945,7 +945,7 @@ private fun SmartReplies(
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingCompact)
     ) {
         Icon(
-            TriqxIcons.AutoAwesome,
+            TriqxIcons.Reply,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(Dimens.IconSizeSmall)
@@ -1027,8 +1027,8 @@ private fun SmartReplyPlaceholder(width: Dp) {
 }
 
 /**
- * Full-width pill composer with the send button inside it, the same height as the search bar.
- * It grows upwards for multi-line messages; the buttons stay on the bottom line.
+ * Pill message box, the same height as the search bar, with a round send button beside it.
+ * The box grows upwards for multi-line messages; the buttons stay on the bottom line.
  */
 @Composable
 private fun ReplyComposer(
@@ -1040,87 +1040,89 @@ private fun ReplyComposer(
     val canSend = value.text.isNotBlank()
     // Single-line height equals the search bar: 20sp line + 15dp above and below = 50dp.
     val textVerticalPadding = (Dimens.SearchBarHeight - 20.dp) / 2
-    val buttonSize = 38.dp
-    val buttonBottomInset = (Dimens.SearchBarHeight - buttonSize) / 2
+    val clearButtonSize = 38.dp
 
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = Dimens.SpacingStandard,
-                end = Dimens.SpacingStandard,
-                top = Dimens.SpacingMicro,
-                bottom = Dimens.SpacingMicro
-            )
-            .heightIn(min = Dimens.SearchBarHeight),
-        shape = RoundedCornerShape(Dimens.SearchBarHeight / 2),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+            .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingMicro),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
     ) {
-        Row(
-            modifier = Modifier.padding(start = Dimens.SpacingLarge, end = Dimens.SpacingCompact),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMicro)
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = Dimens.SearchBarHeight),
+            shape = RoundedCornerShape(Dimens.SearchBarHeight / 2),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = false,
-                maxLines = 6,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = textVerticalPadding),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.text.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+            Row(
+                modifier = Modifier.padding(
+                    start = Dimens.SpacingLarge,
+                    end = if (value.text.isEmpty()) Dimens.SpacingLarge else Dimens.SpacingCompact
+                ),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMicro)
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = false,
+                    maxLines = 6,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = textVerticalPadding),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (value.text.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
                         }
-                        innerTextField()
+                    }
+                )
+                if (value.text.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onValueChange(TextFieldValue("")) },
+                        modifier = Modifier
+                            .padding(bottom = (Dimens.SearchBarHeight - clearButtonSize) / 2)
+                            .size(clearButtonSize)
+                    ) {
+                        Icon(
+                            TriqxIcons.Clear,
+                            contentDescription = "Clear text",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(Dimens.IconSizeMedium)
+                        )
                     }
                 }
+            }
+        }
+        FilledIconButton(
+            onClick = onSend,
+            enabled = canSend,
+            modifier = Modifier.size(Dimens.SearchBarHeight),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = chatColors().sendDisabled,
+                disabledContentColor = chatColors().onSendDisabled
             )
-            if (value.text.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValueChange(TextFieldValue("")) },
-                    modifier = Modifier
-                        .padding(bottom = buttonBottomInset)
-                        .size(buttonSize)
-                ) {
-                    Icon(
-                        TriqxIcons.Clear,
-                        contentDescription = "Clear text",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(Dimens.IconSizeMedium)
-                    )
-                }
-            }
-            FilledIconButton(
-                onClick = onSend,
-                enabled = canSend,
-                modifier = Modifier
-                    .padding(bottom = buttonBottomInset)
-                    .size(buttonSize),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = MaterialTheme.colorScheme.primary,
-                    disabledContentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(
-                    TriqxIcons.Send,
-                    contentDescription = "Send message",
-                    modifier = Modifier.size(Dimens.IconSizeSmall + 2.dp)
-                )
-            }
+        ) {
+            Icon(
+                TriqxIcons.SendHorizontal,
+                contentDescription = "Send message",
+                modifier = Modifier.size(21.dp)
+            )
         }
     }
 }

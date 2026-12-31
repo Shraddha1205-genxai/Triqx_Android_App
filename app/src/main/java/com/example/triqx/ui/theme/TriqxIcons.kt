@@ -29,6 +29,8 @@ object TriqxIcons {
     val Refresh: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_refresh_cw)
     val ContentCopy: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_copy)
     val Send: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_send)
+    val SendHorizontal: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_send_horizontal)
+    val Reply: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_reply)
     val Logout: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_log_out)
     val Backspace: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_delete)
     val OpenInNew: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_external_link)

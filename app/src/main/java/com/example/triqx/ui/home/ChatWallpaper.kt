@@ -18,21 +18,32 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 
-/** Greys only the chat page uses: patterned wallpaper, with panels and incoming bubbles on top. */
-class ChatColors(val wallpaper: Color, val pattern: Color, val panel: Color, val incoming: Color)
+/** Greys only the chat page uses: patterned wallpaper, panels and incoming bubbles, and the send button with no text. */
+class ChatColors(
+    val wallpaper: Color,
+    val pattern: Color,
+    val panel: Color,
+    val incoming: Color,
+    val sendDisabled: Color,
+    val onSendDisabled: Color
+)
 
 private val LightChatColors = ChatColors(
     wallpaper = Color(0xFFEBEBEB),
     pattern = Color(0xFFDADADA),
     panel = Color(0xFFFFFFFF),
-    incoming = Color(0xFFFFFFFF)
+    incoming = Color(0xFFFFFFFF),
+    sendDisabled = Color(0xFFC9C9C9),
+    onSendDisabled = Color(0xFFFFFFFF)
 )
 
 private val DarkChatColors = ChatColors(
     wallpaper = Color(0xFF0B0B0B),
     pattern = Color(0xFF2A2A2A),
     panel = Color(0xFF1A1A1A),
-    incoming = Color(0xFF262626)
+    incoming = Color(0xFF262626),
+    sendDisabled = Color(0xFF3A3A3A),
+    onSendDisabled = Color(0xFF8A8A8A)
 )
 
 /** Follows the app's theme, which can differ from the phone's. */
