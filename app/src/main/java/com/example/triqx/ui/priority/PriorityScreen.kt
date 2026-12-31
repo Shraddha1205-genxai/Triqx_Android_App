@@ -39,8 +39,10 @@ import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.components.PageTitle
+import com.example.triqx.ui.components.SheetTitle
 import com.example.triqx.ui.components.TriqxEmptyState
 import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.TriqxSheetContainer
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.theme.Dimens
@@ -564,7 +566,6 @@ private fun WhyIsThisHere(obligation: ObligationEntity, chatTitle: String?, now:
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ObligationSheet(
     obligation: ObligationEntity,
@@ -573,7 +574,6 @@ private fun ObligationSheet(
     actions: ObligationActions,
     onClose: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isOverdue = PriorityTime.isOverdue(obligation.dueTimestamp, now)
     val dueLabel = PriorityTime.dueLabel(obligation.dueTimestamp, now)
     val snoozeOptions = remember(now) { PriorityTime.snoozeOptions(System.currentTimeMillis()) }
@@ -583,26 +583,16 @@ private fun ObligationSheet(
         action()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    TriqxSheetContainer(onDismiss = onClose) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(bottom = Dimens.SpacingStandard)
         ) {
             // Summary
             Column(modifier = Modifier.padding(horizontal = Dimens.SpacingExtraLarge)) {
-                Text(
-                    text = obligation.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                SheetTitle(obligation.title)
                 Spacer(Modifier.height(Dimens.SpacingSmall))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.TriqxIcons
 import com.example.triqx.ui.theme.formColors
-import kotlinx.coroutines.launch
 
 internal val FormButtonHeight = 52.dp
 
@@ -38,7 +37,6 @@ fun TriqxSheetContainer(
     hasUnsavedChanges: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     var askToDiscard by remember { mutableStateOf(false) }
     val unsaved by rememberUpdatedState(hasUnsavedChanges)
     // Remembered, because a new function would reset the sheet's state
@@ -60,19 +58,14 @@ fun TriqxSheetContainer(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = formColors().surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle(width = 36.dp, height = 4.dp) }
-    ) {
-        Column(modifier = Modifier.imePadding(), content = content)
-    }
+        dragHandle = { BottomSheetDefaults.DragHandle(width = 36.dp, height = 4.dp) },
+        content = content
+    )
 
     if (askToDiscard) {
         DiscardChangesSheet(
             onDiscard = onDismiss,
-            onKeepEditing = {
-                askToDiscard = false
-                // The Back button may already have slid the sheet away
-                scope.launch { sheetState.show() }
-            }
+            onKeepEditing = { askToDiscard = false }
         )
     }
 }

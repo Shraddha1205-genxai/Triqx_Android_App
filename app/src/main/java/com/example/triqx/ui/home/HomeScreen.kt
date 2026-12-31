@@ -124,6 +124,8 @@ fun HomeScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAppId by rememberSaveable { mutableStateOf("ALL") }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+    var chatToDelete by remember { mutableStateOf<Conversation?>(null) }
+    var chatToClear by remember { mutableStateOf<Conversation?>(null) }
 
     val now = rememberNow()
     val conversationsLoaded by viewModel.conversationsLoaded.collectAsStateWithLifecycle()
@@ -241,19 +243,6 @@ fun HomeScreen(
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
             val onViewContactStable = remember(onViewContact) { onViewContact }
-            val onDeleteConversationAction = remember(viewModel, context) {
-                { group: Conversation ->
-                    viewModel.deleteConversation(group)
-                    Toast.makeText(context, "Conversation deleted", Toast.LENGTH_SHORT).show()
-                }
-            }
-            val onDeleteChatsAction = remember(viewModel, context) {
-                { group: Conversation ->
-                    viewModel.deleteChats(group)
-                    Toast.makeText(context, "Chats deleted", Toast.LENGTH_SHORT).show()
-                }
-            }
-
             // Everything scrolls together, behind the floating header
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -482,12 +471,6 @@ fun HomeScreen(
                         key = { it.groupKey },
                         contentType = { "conversation_card" }
                     ) { group ->
-                        val deleteConversationHandler = remember(group.groupKey, onDeleteConversationAction) {
-                            { onDeleteConversationAction(group) }
-                        }
-                        val deleteChatsHandler = remember(group.groupKey, onDeleteChatsAction) {
-                            { onDeleteChatsAction(group) }
-                        }
                         val clickHandler = remember(group.groupKey, onConversationClick) {
                             { onConversationClick(group.groupKey) }
                         }
@@ -497,8 +480,8 @@ fun HomeScreen(
                             onClick = clickHandler,
                             mayNeedReply = group in toAnswer,
                             onMarkAnswered = if (showOnlyToAnswer) { { markAnswered(group) } } else null,
-                            onDeleteConversation = deleteConversationHandler,
-                            onDeleteChats = deleteChatsHandler,
+                            onDeleteConversation = { chatToDelete = group },
+                            onClearMessages = { chatToClear = group },
                             onViewContact = onViewContactStable
                         )
                     }
@@ -533,6 +516,35 @@ fun HomeScreen(
                 Toast.makeText(context, "All chats deleted", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showClearConfirmDialog = false }
+        )
+    }
+
+    chatToDelete?.let { chat ->
+        val appName = AppNameResolver.getDisplayName(context, chat.packageName)
+        ConfirmSheet(
+            title = "Delete this chat?",
+            text = "The chat, its messages and its reply settings are removed from Triqx only. The messages stay in $appName.",
+            confirmText = "Delete chat",
+            onConfirm = {
+                viewModel.deleteConversation(chat)
+                Toast.makeText(context, "Chat deleted", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { chatToDelete = null }
+        )
+    }
+
+    chatToClear?.let { chat ->
+        val appName = AppNameResolver.getDisplayName(context, chat.packageName)
+        ConfirmSheet(
+            title = "Clear its messages?",
+            text = "The messages are removed from Triqx only and stay in $appName. The chat keeps its place here and its reply settings.",
+            confirmText = "Clear",
+            icon = TriqxIcons.DeleteSweep,
+            onConfirm = {
+                viewModel.deleteChats(chat)
+                Toast.makeText(context, "Messages cleared", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { chatToClear = null }
         )
     }
 }
@@ -601,7 +613,7 @@ fun WhatsAppConversationCard(
     mayNeedReply: Boolean,
     onMarkAnswered: (() -> Unit)?,
     onDeleteConversation: () -> Unit,
-    onDeleteChats: () -> Unit,
+    onClearMessages: () -> Unit,
     onViewContact: (String) -> Unit
 ) {
     // Today: time. Older: "Yesterday", weekday, or date. Keyed on today so it updates after midnight.
@@ -768,7 +780,7 @@ fun WhatsAppConversationCard(
                 onDismissRequest = { showContextMenu = false }
             ) {
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text("Delete this chat") },
                     onClick = {
                         showContextMenu = false
                         onDeleteConversation()
@@ -776,21 +788,21 @@ fun WhatsAppConversationCard(
                     leadingIcon = {
                         Icon(
                             TriqxIcons.Delete,
-                            contentDescription = "Delete conversation",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete Chats") },
+                    text = { Text("Clear its messages") },
                     onClick = {
                         showContextMenu = false
-                        onDeleteChats()
+                        onClearMessages()
                     },
                     leadingIcon = {
                         Icon(
                             TriqxIcons.DeleteSweep,
-                            contentDescription = "Delete chats",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

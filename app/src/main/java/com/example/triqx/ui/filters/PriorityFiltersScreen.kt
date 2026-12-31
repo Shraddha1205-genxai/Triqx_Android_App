@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +29,7 @@ import com.example.triqx.data.local.ContactEntity
 import com.example.triqx.ui.apps.AppInfo
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.apps.GoogleAppCard
+import com.example.triqx.ui.components.ChoiceRow
 import com.example.triqx.ui.components.ConfirmSheet
 import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.HeaderActions
@@ -36,6 +37,7 @@ import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.components.NoResults
 import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.TriqxSheet
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.contacts.ContactViewModel
@@ -74,7 +76,8 @@ fun PriorityFiltersScreen(
 
     // Apps State
     val apps by appViewModel.savedImportantApps.collectAsState()
-    var editingPromptApp by remember { mutableStateOf<AppInfo?>(null) }
+    // Saved with the text typed in its sheet, so after a rotation both come back for the same app
+    var editingPackage by rememberSaveable { mutableStateOf<String?>(null) }
     var appToRemove by remember { mutableStateOf<AppInfo?>(null) }
 
     val distinctApps = remember(apps) {
@@ -244,7 +247,7 @@ fun PriorityFiltersScreen(
                                         packageName = app.packageName,
                                         prompt = app.prompt,
                                         replyStyle = app.replyStyle,
-                                        onEditPrompt = { editingPromptApp = app },
+                                        onEditPrompt = { editingPackage = app.packageName },
                                         onDelete = { appToRemove = app }
                                     )
                                 }
@@ -347,7 +350,7 @@ fun PriorityFiltersScreen(
     appToRemove?.let { app ->
         ConfirmSheet(
             title = "Remove ${app.appName}?",
-            text = "Its reply style and AI instructions will be deleted too.",
+            text = "Its reply style and instructions are deleted too.",
             confirmText = "Remove",
             onConfirm = { appViewModel.toggleImportant(app) },
             onDismiss = { appToRemove = null }
@@ -364,248 +367,31 @@ fun PriorityFiltersScreen(
         )
     }
 
-    // App AI Reply Configuration Dialog
-    if (editingPromptApp != null) {
-        val targetApp = editingPromptApp!!
-        val presetStyles = remember { listOf("Concise", "Professional", "Friendly", "Casual", "Detailed") }
-        var promptText by remember(targetApp) { mutableStateOf(targetApp.prompt ?: "") }
-        var isCustomStyle by remember(targetApp) {
-            mutableStateOf(
-                targetApp.replyStyle != null &&
-                !presetStyles.any { it.equals(targetApp.replyStyle, ignoreCase = true) }
-            )
-        }
-        var selectedStyle by remember(targetApp) {
-            val initial = targetApp.replyStyle ?: "Concise"
-            mutableStateOf(if (presetStyles.any { it.equals(initial, ignoreCase = true) }) initial else "Concise")
-        }
-        var customStyleText by remember(targetApp) {
-            mutableStateOf(
-                if (targetApp.replyStyle != null && !presetStyles.any { it.equals(targetApp.replyStyle, ignoreCase = true) }) {
-                    targetApp.replyStyle ?: ""
-                } else ""
-            )
-        }
-
-        AlertDialog(
-            onDismissRequest = { editingPromptApp = null },
-            shape = Dimens.DialogShape,
-            title = {
-                Text(
-                    text = "AI Reply Configuration",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+    distinctApps.find { it.packageName == editingPackage }?.let { app ->
+        AppReplySheet(
+            app = app,
+            onSave = { prompt, replyStyle ->
+                appViewModel.updateAppConfig(app.packageName, prompt, replyStyle)
+                editingPackage = null
             },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMedium),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Customize AI replies generated for notifications from ${targetApp.appName}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    // Reply Style Section
-                    Text(
-                        text = "Reply Style",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        presetStyles.forEach { style ->
-                            FilterChip(
-                                selected = !isCustomStyle && selectedStyle.equals(style, ignoreCase = true),
-                                onClick = {
-                                    isCustomStyle = false
-                                    selectedStyle = style
-                                },
-                                label = { Text(style, style = MaterialTheme.typography.labelSmall) },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-
-                        FilterChip(
-                            selected = isCustomStyle,
-                            onClick = { isCustomStyle = true },
-                            label = { Text("Custom", style = MaterialTheme.typography.labelSmall) },
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    }
-
-                    if (isCustomStyle) {
-                        OutlinedTextField(
-                            value = customStyleText,
-                            onValueChange = { customStyleText = it },
-                            placeholder = { Text("e.g. Sarcastic, Poetic, Executive Brief...") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = Dimens.InputShape,
-                            singleLine = true
-                        )
-                    }
-
-                    // Custom Instructions Prompt
-                    Text(
-                        text = "Custom Instructions (Prompt)",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    OutlinedTextField(
-                        value = promptText,
-                        onValueChange = { promptText = it },
-                        placeholder = { Text("e.g. Always respond in Hindi, keep answers under 10 words, never use emojis...") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(110.dp),
-                        shape = Dimens.InputShape,
-                        maxLines = 4
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val finalStyle = if (isCustomStyle) {
-                            customStyleText.trim().ifBlank { null }
-                        } else {
-                            selectedStyle.trim().ifBlank { null }
-                        }
-                        val finalPrompt = promptText.trim().ifBlank { null }
-                        appViewModel.updateAppConfig(targetApp.packageName, finalPrompt, finalStyle)
-                        editingPromptApp = null
-                    },
-                    shape = Dimens.SquircleShape
-                ) {
-                    Text("Save", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { editingPromptApp = null }
-                ) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { editingPackage = null }
         )
     }
 
-    // Add Options Choice Modal Bottom Sheet
     if (showAddChoiceSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showAddChoiceSheet = false },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+        TriqxSheet(
+            title = "Add a contact",
+            subtitle = "Messages from this person always reach you in Triqx.",
+            onDismiss = { showAddChoiceSheet = false }
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Add Priority Contact",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-
-                Surface(
-                    shape = Dimens.CardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            showAddChoiceSheet = false
-                            onNavigateToContactForm(null)
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(42.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    TriqxIcons.Edit,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = "Create Contact Manually",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Enter names, multiple numbers, and notes",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+            Column {
+                ChoiceRow(TriqxIcons.Contacts, "Choose from your contacts", "Pick someone from your phone's address book") {
+                    showAddChoiceSheet = false
+                    pickContact()
                 }
-
-                Surface(
-                    shape = Dimens.CardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            showAddChoiceSheet = false
-                            pickContact()
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(42.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    TriqxIcons.Contacts,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = "Select from Contacts",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Choose directly from device address book",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                ChoiceRow(TriqxIcons.Edit, "Enter the details yourself", "Name, phone numbers, emails and notes") {
+                    showAddChoiceSheet = false
+                    onNavigateToContactForm(null)
                 }
             }
         }

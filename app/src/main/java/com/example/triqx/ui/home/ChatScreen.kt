@@ -19,10 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -32,7 +29,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -44,11 +40,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -77,6 +71,7 @@ import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.components.ChatTime
+import com.example.triqx.ui.components.ConfirmSheet
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -102,9 +97,9 @@ fun ChatScreen(
 
     var manualReplyText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var showDismissDialog by remember { mutableStateOf(false) }
-    var showNotConnectedDialog by remember { mutableStateOf(false) }
-    var showDetailsSheet by remember { mutableStateOf(false) }
-    var pendingUnconnectedReplyText by remember { mutableStateOf("") }
+    var showNotConnectedDialog by rememberSaveable { mutableStateOf(false) }
+    var showDetailsSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingUnconnectedReplyText by rememberSaveable { mutableStateOf("") }
     var fullScreenImageUri by remember { mutableStateOf<String?>(null) }
 
     val listState = rememberLazyListState()
@@ -318,307 +313,91 @@ fun ChatScreen(
         }
     }
 
-    // Conversation Details & AI Settings Bottom Sheet
     if (showDetailsSheet && conversation != null) {
-        var customPromptInput by remember(conversation.customPrompt) {
-            mutableStateOf(conversation.customPrompt ?: "")
-        }
-        var selectedReplyCount by remember(conversation.replyCount) {
-            mutableIntStateOf(conversation.replyCount ?: 3)
-        }
-
-        ModalBottomSheet(
-            onDismissRequest = { showDetailsSheet = false },
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 36.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Top Conversation Info Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ConversationAvatar(
-                        title = conversation.title,
-                        packageName = conversation.packageName,
-                        size = 48.dp
-                    )
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = conversation.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (conversation.contact != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Text(
-                                        text = "VIP",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        val cleanSender = EmailUtils.cleanEmail(conversation.senderIdentifier)
-                        val cleanReceiver = EmailUtils.cleanEmail(conversation.receiverIdentifier)
-                        val showSender = !cleanSender.isNullOrBlank() && !cleanSender.equals(conversation.title, ignoreCase = true)
-                        val showReceiver = !cleanReceiver.isNullOrBlank()
-
-                        if (showSender || showReceiver) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (showSender) {
-                                    Text(
-                                        text = cleanSender!!,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                }
-                                if (showSender && showReceiver) {
-                                    Text(
-                                        text = "•",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                    )
-                                }
-                                if (showReceiver) {
-                                    Text(
-                                        text = "to: $cleanReceiver",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (conversation.contact != null) {
-                    OutlinedButton(
-                        onClick = {
-                            showDetailsSheet = false
-                            onViewContact("contact_id_${conversation.contact.id}")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(TriqxIcons.Contacts, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("View Contact")
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                // Number of Replies Selector (1 to 5)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Replies",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        (1..5).forEach { count ->
-                            FilterChip(
-                                selected = selectedReplyCount == count,
-                                onClick = { selectedReplyCount = count },
-                                label = {
-                                    Text(
-                                        text = "$count",
-                                        fontWeight = if (selectedReplyCount == count) FontWeight.Bold else FontWeight.Normal,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                // Prompt Field
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Prompt",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    OutlinedTextField(
-                        value = customPromptInput,
-                        onValueChange = { customPromptInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = Dimens.InputShape,
-                        placeholder = { Text("Add instructions for this chat...") },
-                        minLines = 2,
-                        maxLines = 4
-                    )
-                }
-
-                // Actions (Save, Reset)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (!conversation.customPrompt.isNullOrBlank() || conversation.replyCount != null) {
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.updateConversationAiSettings(
-                                    groupKey = conversation.groupKey,
-                                    customPrompt = null,
-                                    replyCount = null,
-                                    packageName = conversation.packageName,
-                                    title = conversation.title
-                                )
-                                showDetailsSheet = false
-                                Toast.makeText(context, "Reset to defaults", Toast.LENGTH_SHORT).show()
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Reset", color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            val cleanPrompt = customPromptInput.trim().ifBlank { null }
-                            viewModel.updateConversationAiSettings(
-                                groupKey = conversation.groupKey,
-                                customPrompt = cleanPrompt,
-                                replyCount = selectedReplyCount,
-                                packageName = conversation.packageName,
-                                title = conversation.title
-                            )
-                            showDetailsSheet = false
-                            Toast.makeText(context, "Settings saved", Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Save", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+        ChatReplySheet(
+            conversation = conversation,
+            onViewContact = onViewContact,
+            onSave = { instructions, replyCount ->
+                viewModel.updateConversationAiSettings(
+                    groupKey = conversation.groupKey,
+                    customPrompt = instructions,
+                    replyCount = replyCount,
+                    packageName = conversation.packageName,
+                    title = conversation.title
+                )
+                showDetailsSheet = false
+                val message = if (replyCount == null) "Reset to default" else "Settings saved"
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showDetailsSheet = false }
+        )
     }
 
-    // Dismiss Dialog
     if (showDismissDialog && conversation != null) {
-        AlertDialog(
-            onDismissRequest = { showDismissDialog = false },
-            title = { Text("Dismiss Conversation?", fontWeight = FontWeight.Bold) },
-            text = { Text("This will clear this thread from your priority feed.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.dismissGroup(conversation)
-                        showDismissDialog = false
-                        onNavigateBack()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Clear")
-                }
+        val appName = AppNameResolver.getDisplayName(context, conversation.packageName)
+        ConfirmSheet(
+            title = "Clear this chat?",
+            text = "The messages and this chat's reply settings are removed from Triqx only. The messages stay in $appName.",
+            confirmText = "Clear chat",
+            icon = TriqxIcons.DeleteSweep,
+            onConfirm = {
+                viewModel.dismissGroup(conversation)
+                onNavigateBack()
             },
-            dismissButton = {
-                TextButton(onClick = { showDismissDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { showDismissDialog = false }
         )
     }
 
     if (showNotConnectedDialog) {
-        val accountDisplay = EmailUtils.cleanEmail(conversation?.receiverIdentifier)?.ifBlank { null } ?: "Email"
-        AlertDialog(
-            onDismissRequest = { showNotConnectedDialog = false },
-            title = {
-                Text("Account Not Connected", fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Text(
-                    text = "Account '$accountDisplay' is not connected. Connect your Google account in Settings for 1-stage AI replies, or copy the reply and open the email app.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showNotConnectedDialog = false
-                        onNavigateToSettings?.invoke()
-                    }
-                ) {
-                    Text("Connect Account")
+        val account = EmailUtils.cleanEmail(conversation?.receiverIdentifier)?.ifBlank { null } ?: "This account"
+        ConfirmSheet(
+            title = "Email account not connected",
+            text = "$account is not connected to Triqx. Connect it in Settings to send replies from here, " +
+                "or copy this reply and open your email app.",
+            confirmText = "Connect",
+            icon = TriqxIcons.Email,
+            isDestructive = false,
+            onConfirm = { onNavigateToSettings?.invoke() },
+            onDismiss = {
+                showNotConnectedDialog = false
+                // The reply was not sent, so put it back in the message box
+                if (manualReplyText.text.isBlank()) {
+                    manualReplyText = TextFieldValue(
+                        pendingUnconnectedReplyText,
+                        TextRange(pendingUnconnectedReplyText.length)
+                    )
                 }
             },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = {
-                        showNotConnectedDialog = false
-                        clipboardManager.setText(AnnotatedString(pendingUnconnectedReplyText))
-                        conversation?.let { recordCopiedReply(viewModel, it, pendingUnconnectedReplyText) }
-                        val cleanEmail = EmailUtils.cleanEmail(conversation?.senderIdentifier)?.removePrefix("mailto:")?.trim()
-                        val titleStr = conversation?.contact?.displayName ?: conversation?.messages?.firstOrNull()?.senderName ?: conversation?.packageName
-                        val subject = if (titleStr?.startsWith("Re:", ignoreCase = true) == true) titleStr else "Re: $titleStr"
+            cancelText = "Copy and open",
+            onCancel = {
+                showNotConnectedDialog = false
+                clipboardManager.setText(AnnotatedString(pendingUnconnectedReplyText))
+                conversation?.let { recordCopiedReply(viewModel, it, pendingUnconnectedReplyText) }
+                val cleanEmail = EmailUtils.cleanEmail(conversation?.senderIdentifier)?.removePrefix("mailto:")?.trim()
+                val titleStr = conversation?.contact?.displayName ?: conversation?.messages?.firstOrNull()?.senderName ?: conversation?.packageName
+                val subject = if (titleStr?.startsWith("Re:", ignoreCase = true) == true) titleStr else "Re: $titleStr"
 
-                        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                            data = Uri.parse("mailto:${cleanEmail ?: ""}")
-                            if (!cleanEmail.isNullOrBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(cleanEmail))
-                            putExtra(Intent.EXTRA_SUBJECT, subject)
-                            putExtra(Intent.EXTRA_TEXT, pendingUnconnectedReplyText)
-                            conversation?.packageName?.let { setPackage(it) }
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        }
+                val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                    data = Uri.parse("mailto:${cleanEmail ?: ""}")
+                    if (!cleanEmail.isNullOrBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(cleanEmail))
+                    putExtra(Intent.EXTRA_SUBJECT, subject)
+                    putExtra(Intent.EXTRA_TEXT, pendingUnconnectedReplyText)
+                    conversation?.packageName?.let { setPackage(it) }
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
 
-                        val sent = try { context.startActivity(emailIntent); true } catch (_: Exception) { false }
-                        if (!sent) {
-                            val launchIntent = conversation?.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) }
-                            if (launchIntent != null) {
-                                launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                context.startActivity(launchIntent)
-                                Toast.makeText(context, "Copied reply! Opening app...", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Copied reply to clipboard", Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            Toast.makeText(context, "Copied reply! Opening draft...", Toast.LENGTH_SHORT).show()
-                        }
+                val sent = try { context.startActivity(emailIntent); true } catch (_: Exception) { false }
+                if (!sent) {
+                    val launchIntent = conversation?.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                    if (launchIntent != null) {
+                        launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        context.startActivity(launchIntent)
+                        Toast.makeText(context, "Copied reply! Opening app...", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Copied reply to clipboard", Toast.LENGTH_SHORT).show()
                     }
-                ) {
-                    Text("Copy & Open App")
+                } else {
+                    Toast.makeText(context, "Copied reply! Opening draft...", Toast.LENGTH_SHORT).show()
                 }
             }
         )
@@ -1147,7 +926,7 @@ fun FullScreenImageViewerDialog(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(16.dp)
-                    .size(40.dp)
+                    .size(48.dp)
                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
             ) {
                 Icon(

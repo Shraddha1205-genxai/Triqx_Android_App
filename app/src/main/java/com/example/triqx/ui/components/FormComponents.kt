@@ -253,6 +253,18 @@ private fun FormMessage(error: String?, hint: String? = null) {
     )
 }
 
+@Composable
+fun ReplyInstructionsField(value: String, onValueChange: (String) -> Unit) {
+    FormField(
+        label = "Instructions",
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = "For example: reply in Hindi, keep it short, no emojis",
+        optional = true,
+        minLines = 3
+    )
+}
+
 /** Pick one of a few short options, laid out in equal columns. */
 @Composable
 fun <T> OptionGrid(

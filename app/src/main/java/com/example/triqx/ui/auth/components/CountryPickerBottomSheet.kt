@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -17,21 +16,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.triqx.data.model.Country
 import com.example.triqx.data.model.CountryList
+import com.example.triqx.ui.components.M3ExpressiveTextField
+import com.example.triqx.ui.components.SheetTitle
+import com.example.triqx.ui.components.TriqxSheetContainer
 import com.example.triqx.ui.theme.Dimens
+import com.example.triqx.ui.theme.formColors
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CountryPickerBottomSheet(
     selectedCountryCode: String,
     onCountrySelected: (Country) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
 
     val filteredCountries = remember(searchQuery) {
@@ -47,69 +49,28 @@ fun CountryPickerBottomSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = Dimens.DialogCornerRadius, topEnd = Dimens.DialogCornerRadius)
-    ) {
+    TriqxSheetContainer(onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = Dimens.SpacingStandard)
-                .padding(bottom = Dimens.SpacingStandard)
+                .padding(horizontal = Dimens.SpacingLarge)
+                .padding(bottom = Dimens.SpacingStandard),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMedium)
         ) {
-            // Header Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Dimens.SpacingSmall),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Select Country / Region",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = TriqxIcons.Close,
-                        contentDescription = "Close",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Search Bar
-            OutlinedTextField(
+            SheetTitle("Country or region")
+            M3ExpressiveTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Dimens.SpacingMedium),
-                placeholder = {
-                    Text(
-                        text = "Search by country, code, or ISO...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
+                placeholder = "Search by country or code",
                 leadingIcon = {
                     Icon(
                         imageVector = TriqxIcons.Search,
-                        contentDescription = "Search",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
                         IconButton(onClick = { searchQuery = "" }) {
                             Icon(
                                 imageVector = TriqxIcons.Close,
@@ -118,15 +79,9 @@ fun CountryPickerBottomSheet(
                             )
                         }
                     }
-                },
-                singleLine = true,
-                shape = Dimens.InputShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
+                } else null,
+                containerColor = formColors().field,
+                borderColor = Color.Transparent
             )
 
             // Country List
@@ -173,7 +128,7 @@ private fun CountryItemRow(
     val containerBg = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
     } else {
-        androidx.compose.ui.graphics.Color.Transparent
+        Color.Transparent
     }
 
     Row(

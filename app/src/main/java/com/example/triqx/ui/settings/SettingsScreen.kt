@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,9 +63,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val userProfile by viewModel.userProfile.collectAsState()
-    var showAiConfigDialog by remember { mutableStateOf(false) }
+    var showAiConfigDialog by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirmDialog by remember { mutableStateOf(false) }
-    var managingAccount by remember { mutableStateOf<EmailAccountEntity?>(null) }
+    var managedEmail by rememberSaveable { mutableStateOf<String?>(null) }
 
     val defaultReplyCount by viewModel.defaultReplyCount.collectAsState()
     val isTesting by viewModel.isTesting.collectAsState()
@@ -293,7 +294,7 @@ fun SettingsScreen(
                         iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                         isPreparing = isPreparingProvider == EmailProvider.GMAIL,
                         onConnect = connectGmail,
-                        onManage = { managingAccount = it }
+                        onManage = { managedEmail = it.emailAddress }
                     )
                     RowDivider()
                     EmailProviderRows(
@@ -303,7 +304,7 @@ fun SettingsScreen(
                         iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                         isPreparing = isPreparingProvider == EmailProvider.OUTLOOK,
                         onConnect = connectOutlook,
-                        onManage = { managingAccount = it }
+                        onManage = { managedEmail = it.emailAddress }
                     )
                 }
 
@@ -371,9 +372,8 @@ fun SettingsScreen(
       }
     }
 
-    // AI Configuration Dialog (Backend Service)
     if (showAiConfigDialog) {
-        AiSmartReplyConfigDialog(
+        SmartRepliesSheet(
             defaultReplyCount = defaultReplyCount,
             isTesting = isTesting,
             testResult = testResult,
@@ -386,27 +386,24 @@ fun SettingsScreen(
         )
     }
 
-    // Manage Connected Email Account Dialog
-    managingAccount?.let { account ->
-        ManageEmailAccountDialog(
+    (gmailAccounts + outlookAccounts).find { it.emailAddress == managedEmail }?.let { account ->
+        EmailAccountSheet(
             account = account,
             onSaveDisplayName = { name ->
                 viewModel.updateDisplayName(account.emailAddress, name)
-                managingAccount = null
+                managedEmail = null
             },
             onDisconnect = {
                 viewModel.disconnectAccount(account.emailAddress)
-                managingAccount = null
+                managedEmail = null
             },
-            onDismiss = { managingAccount = null }
+            onDismiss = { managedEmail = null }
         )
     }
 
-    // Sign Out Confirmation Dialog
     if (showLogoutConfirmDialog) {
-        SignOutConfirmDialog(
+        SignOutSheet(
             onConfirm = {
-                showLogoutConfirmDialog = false
                 viewModel.logout()
                 onLogout()
             },

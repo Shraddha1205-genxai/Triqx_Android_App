@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** What the connection check found. */
+data class TestResult(val text: String, val isError: Boolean = false)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val openAiRepository: OpenAiRepository,
@@ -69,8 +72,8 @@ class SettingsViewModel @Inject constructor(
     private val _isTesting = MutableStateFlow(false)
     val isTesting: StateFlow<Boolean> = _isTesting.asStateFlow()
 
-    private val _testResult = MutableStateFlow<String?>(null)
-    val testResult: StateFlow<String?> = _testResult.asStateFlow()
+    private val _testResult = MutableStateFlow<TestResult?>(null)
+    val testResult: StateFlow<TestResult?> = _testResult.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) = themeStore.setMode(mode)
 
@@ -86,7 +89,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveBackendBaseUrl(url: String) {
         openAiRepository.setBackendBaseUrl(url)
-        _testResult.value = "Backend URL saved."
+        _testResult.value = TestResult("Backend URL saved.")
     }
 
     fun saveReplyStyle(style: String) {
@@ -99,7 +102,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveDefaultReplyCount(count: Int) {
         openAiRepository.setDefaultReplyCount(count)
-        _testResult.value = "Default replies set to $count."
+        _testResult.value = null
     }
 
     fun testBackendConnection(
@@ -116,15 +119,15 @@ class SettingsViewModel @Inject constructor(
                 additionalPrompt = additionalPrompt
             )
             result.onSuccess { msg ->
-                _testResult.value = msg
+                _testResult.value = TestResult(msg)
             }.onFailure { err ->
                 val errorText = when {
                     err is java.net.SocketTimeoutException || err.message?.contains("timeout", ignoreCase = true) == true ->
-                        "Connection timed out. The AI model or server took longer to respond. Please try again."
+                        "Connection timed out. The server took too long to answer. Please try again."
                     else ->
-                        "Error: ${err.message ?: "Failed to connect to backend AI"}"
+                        "Couldn't connect. ${err.message.orEmpty()}".trim()
                 }
-                _testResult.value = errorText
+                _testResult.value = TestResult(errorText, isError = true)
             }
             _isTesting.value = false
         }

@@ -24,18 +24,14 @@ object Dimens {
 
     // Corner Radii
     val CardCornerRadius: Dp = 16.dp
-    val DialogCornerRadius: Dp = 24.dp
     val InputCornerRadius: Dp = 16.dp
     val ChipCornerRadius: Dp = 20.dp
-    val BadgeCornerRadius: Dp = 12.dp
     val SquircleCornerRadius: Dp = 14.dp
 
     // Shapes
     val CardShape = RoundedCornerShape(CardCornerRadius)
-    val DialogShape = RoundedCornerShape(DialogCornerRadius)
     val InputShape = RoundedCornerShape(InputCornerRadius)
     val SquircleShape = RoundedCornerShape(SquircleCornerRadius)
-    val BadgeShape = RoundedCornerShape(BadgeCornerRadius)
 
     // Component Dimensions
     val ButtonHeight: Dp = 50.dp

@@ -364,49 +364,6 @@ fun M3ExpressiveTextField(
 }
 
 /**
- * Filter / Category Chip Pill matching Google M3 design.
- */
-@Composable
-fun M3ExpressiveChip(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    icon: ImageVector? = null,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(Dimens.ChipCornerRadius),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = modifier
-            .clip(RoundedCornerShape(Dimens.ChipCornerRadius))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                ),
-                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/**
  * Custom Numeric Keypad supporting Light and Dark themes.
  * Standardized 52.dp height and 8.dp spacing for optimal fit.
  */

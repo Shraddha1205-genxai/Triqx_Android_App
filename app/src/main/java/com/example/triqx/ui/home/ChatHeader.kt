@@ -103,7 +103,7 @@ internal fun ChatHeader(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Clear conversation", color = MaterialTheme.colorScheme.error) },
+                            text = { Text("Clear chat", color = MaterialTheme.colorScheme.error) },
                             leadingIcon = {
                                 Icon(
                                     TriqxIcons.DeleteSweep,
@@ -178,6 +178,14 @@ internal fun ChatHeaderIcon(
     }
 }
 
+/** "sender · to receiver" for an email thread; null for chats. */
+internal fun emailAddresses(conversation: Conversation): String? {
+    val sender = EmailUtils.cleanEmail(conversation.senderIdentifier)
+        ?.takeIf { it.isNotBlank() && !it.equals(conversation.title, ignoreCase = true) }
+    val receiver = EmailUtils.cleanEmail(conversation.receiverIdentifier)?.takeIf { it.isNotBlank() }
+    return listOfNotNull(sender, receiver?.let { "to $it" }).joinToString(" · ").ifEmpty { null }
+}
+
 /**
  * Avatar, name, VIP badge and one more line. Email threads show the addresses there;
  * chats show the source app and when the last message arrived.
@@ -191,15 +199,8 @@ private fun ConversationTitle(conversation: Conversation, onClick: () -> Unit) {
             pm.getApplicationLabel(pm.getApplicationInfo(conversation.packageName, 0)).toString()
         }.getOrNull()
     }
-    val senderEmail = EmailUtils.cleanEmail(conversation.senderIdentifier)
-        ?.takeIf { it.isNotBlank() && !it.equals(conversation.title, ignoreCase = true) }
-    val receiverEmail = EmailUtils.cleanEmail(conversation.receiverIdentifier)?.takeIf { it.isNotBlank() }
     val lastActivity = remember(conversation.latestTimestamp) { ChatTime.listLabel(conversation.latestTimestamp) }
-    val subtitle = if (senderEmail != null || receiverEmail != null) {
-        listOfNotNull(senderEmail, receiverEmail?.let { "to $it" }).joinToString(" · ")
-    } else {
-        listOfNotNull(appLabel, lastActivity).joinToString(" · ")
-    }
+    val subtitle = emailAddresses(conversation) ?: listOfNotNull(appLabel, lastActivity).joinToString(" · ")
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
