@@ -35,6 +35,9 @@ interface NotificationDao {
     @Query("DELETE FROM notifications WHERE packageName = :packageName AND (title = :title OR (:title IS NULL AND title IS NULL))")
     suspend fun deleteByPackageAndTitle(packageName: String, title: String?)
 
+    @Query("DELETE FROM notifications WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long)
+
     @Query("DELETE FROM notifications")
     suspend fun clearAll()
 }

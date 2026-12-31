@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 internal val NON_MESSAGE_CATEGORIES = setOf(
@@ -53,6 +54,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "TriqxReply"
+        private val HISTORY_RETENTION_MS = TimeUnit.DAYS.toMillis(7)
 
         var instance: TriqxNotificationListenerService? = null
             private set
@@ -99,6 +101,14 @@ class TriqxNotificationListenerService : NotificationListenerService() {
         instance = this
         isConnected.value = true
         Log.i(TAG, "Notification Listener Connected! Indexing active notifications...")
+
+        serviceScope.launch {
+            try {
+                notificationDao.deleteOlderThan(System.currentTimeMillis() - HISTORY_RETENTION_MS)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error deleting old notification history: ${e.message}", e)
+            }
+        }
 
         serviceScope.launch {
             if (!userSessionManager.isLoggedIn.value) {
@@ -435,6 +445,11 @@ class TriqxNotificationListenerService : NotificationListenerService() {
             }
             val isFromPriorityContact = (matchedContact != null)
 
+            // --- GUARD: HISTORY, CONVERSATIONS, SMART REPLIES & REPLY ACTIONS ONLY FOR ALLOWED APPS OR VIP CONTACTS ---
+            if (!isImportantApp && !isFromPriorityContact) {
+                return@launch
+            }
+
             // --- 1. PARSE NOTIFICATION VIA MODULAR APP MAPPER ---
             val parsed = mapperRegistry.getMapper(packageName).parse(sbn, rawJson, matchedContact)
             val conversationKey = computeConversationKey(packageName, parsed.chatTag)
@@ -478,11 +493,6 @@ class TriqxNotificationListenerService : NotificationListenerService() {
                         mediaType = parsed.mediaType
                     )
                 )
-            }
-
-            // --- 3. GUARD: CONVERSATIONS, SMART REPLIES & REPLY ACTIONS ONLY FOR ALLOWED APPS OR VIP CONTACTS ---
-            if (!isImportantApp && !isFromPriorityContact) {
-                return@launch
             }
 
             // --- 4. PERSIST ACTION TO UNIFIED STORE ---
