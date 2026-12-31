@@ -93,6 +93,7 @@ class NotificationViewModel @Inject constructor(
     // AI reply cache & loading state
     val cachedReplies: StateFlow<Map<String, List<String>>> = openAiRepository.cachedReplies
     val loadingGroups: StateFlow<Map<String, Boolean>> = openAiRepository.loadingGroups
+    val defaultReplyCount: StateFlow<Int> = openAiRepository.defaultReplyCount
 
     // =============================
     // Filtered Notifications (Flat List)

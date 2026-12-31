@@ -89,6 +89,7 @@ fun ChatScreen(
     val conversationsLoaded by viewModel.conversationsLoaded.collectAsStateWithLifecycle()
     val cachedReplies by viewModel.cachedReplies.collectAsStateWithLifecycle()
     val loadingGroups by viewModel.loadingGroups.collectAsStateWithLifecycle()
+    val defaultReplyCount by viewModel.defaultReplyCount.collectAsStateWithLifecycle()
 
     // Find active conversation matching groupKey
     val conversation = groups.find { it.groupKey == groupKey }
@@ -316,6 +317,7 @@ fun ChatScreen(
     if (showDetailsSheet && conversation != null) {
         ChatReplySheet(
             conversation = conversation,
+            defaultReplyCount = defaultReplyCount,
             onViewContact = onViewContact,
             onSave = { instructions, replyCount ->
                 viewModel.updateConversationAiSettings(
@@ -326,8 +328,7 @@ fun ChatScreen(
                     title = conversation.title
                 )
                 showDetailsSheet = false
-                val message = if (replyCount == null) "Reset to default" else "Settings saved"
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Settings saved", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showDetailsSheet = false }
         )

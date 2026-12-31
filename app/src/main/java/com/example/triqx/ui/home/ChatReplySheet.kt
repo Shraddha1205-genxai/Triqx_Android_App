@@ -22,13 +22,14 @@ import com.example.triqx.ui.theme.TriqxIcons
 @Composable
 internal fun ChatReplySheet(
     conversation: Conversation,
+    defaultReplyCount: Int,
     onViewContact: (String) -> Unit,
-    /** Both null means back to the default. */
+    /** Null means the chat follows the default. */
     onSave: (instructions: String?, replyCount: Int?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val savedCount = conversation.replyCount ?: 3
-    var replyCount by rememberSaveable { mutableIntStateOf(savedCount) }
+    // Null until a number is picked for this chat, so it keeps following the default
+    var replyCount by rememberSaveable { mutableStateOf(conversation.replyCount) }
     var instructions by rememberSaveable { mutableStateOf(conversation.customPrompt.orEmpty()) }
 
     TriqxSheet(
@@ -36,7 +37,7 @@ internal fun ChatReplySheet(
         subtitle = emailAddresses(conversation) ?: "Reply settings for this chat",
         leading = { ConversationAvatar(conversation.title, conversation.packageName, size = 46.dp) },
         onDismiss = onDismiss,
-        hasUnsavedChanges = replyCount != savedCount || instructions != conversation.customPrompt.orEmpty(),
+        hasUnsavedChanges = replyCount != conversation.replyCount || instructions != conversation.customPrompt.orEmpty(),
         confirmText = "Save",
         onConfirm = { onSave(instructions.trim().ifBlank { null }, replyCount) }
     ) {
@@ -48,7 +49,7 @@ internal fun ChatReplySheet(
         }
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingCompact)) {
             FormLabel("Number of replies")
-            OptionGrid((1..5).toList(), selected = replyCount, onSelect = { replyCount = it }, columns = 5)
+            OptionGrid((1..5).toList(), selected = replyCount ?: defaultReplyCount, onSelect = { replyCount = it }, columns = 5)
         }
         ReplyInstructionsField(instructions, onValueChange = { instructions = it })
         if (!conversation.customPrompt.isNullOrBlank() || conversation.replyCount != null) {
