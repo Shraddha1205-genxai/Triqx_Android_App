@@ -49,11 +49,6 @@ class OpenAiRepository @Inject constructor(
 
     companion object {
         private const val TAG = "TriqxSmartReply"
-        private val DEFAULT_REPLIES = listOf(
-            "Sounds good!",
-            "I'll check and get back to you.",
-            "Can we connect later?"
-        )
     }
 
     // --- Storage & Coroutine ---
@@ -392,55 +387,6 @@ class OpenAiRepository @Inject constructor(
             groupKey.contains("_") -> groupKey.substringBefore("_")
             else -> groupKey
         }
-    }
-
-    private fun getDefaultReplies(latestText: String?, count: Int = 3): List<String> {
-        val lower = latestText?.lowercase().orEmpty()
-        val allReplies = when {
-            lower.contains("?") -> listOf(
-                "Yes, sure!",
-                "Not yet, will check.",
-                "Let me get back to you.",
-                "I'll confirm in a bit.",
-                "Sounds good to me!"
-            )
-            lower.contains("call") -> listOf(
-                "Calling you in 5 mins.",
-                "Can't talk right now.",
-                "I'll call you later.",
-                "Please drop a message.",
-                "Let's connect soon."
-            )
-            lower.contains("where") || lower.contains("reached") -> listOf(
-                "On my way!",
-                "Almost there.",
-                "Will let you know.",
-                "Stuck in traffic.",
-                "Just arriving!"
-            )
-            lower.contains("thanks") || lower.contains("thank you") -> listOf(
-                "You're welcome!",
-                "No problem!",
-                "Anytime 😊",
-                "Glad I could help!",
-                "Most welcome!"
-            )
-            lower.contains("ok") || lower.contains("okay") -> listOf(
-                "Sounds good!",
-                "Great 👍",
-                "See you!",
-                "Perfect.",
-                "All set!"
-            )
-            else -> listOf(
-                "Sounds good!",
-                "I'll check and get back to you.",
-                "Can we connect later?",
-                "Got it, thanks!",
-                "Understood."
-            )
-        }
-        return allReplies.take(count.coerceAtLeast(1))
     }
 
     // =============================

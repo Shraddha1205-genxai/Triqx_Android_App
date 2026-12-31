@@ -4,46 +4,21 @@ import android.util.Log
 import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ObligationDao
 import com.example.triqx.data.local.ObligationEntity
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class PriorityAiProvider {
-    BACKEND_CLOUD,
-    GOOGLE_AICORE
-}
-
 /**
- * Coordinates AI-powered obligation extraction across available providers (Backend Cloud vs Google AICore).
+ * Extracts obligations through the backend.
  * Handles deduplication and persistence to ObligationDao.
  */
 @Singleton
 class PriorityAiManager @Inject constructor(
     private val backendPriorityAiService: BackendPriorityAiService,
-    private val googleAiCorePriorityService: GoogleAiCorePriorityService,
     private val obligationDao: ObligationDao
 ) {
 
     companion object {
         private const val TAG = "PriorityAiManager"
-    }
-
-    // Default to BACKEND_CLOUD for high-accuracy, zero-footprint processing
-    private val _activeProvider = MutableStateFlow(PriorityAiProvider.BACKEND_CLOUD)
-    val activeProvider: StateFlow<PriorityAiProvider> = _activeProvider.asStateFlow()
-
-    fun setProvider(provider: PriorityAiProvider) {
-        _activeProvider.value = provider
-        Log.i(TAG, "Switched Priority AI Provider to: $provider")
-    }
-
-    private fun getActiveService(): PriorityAiService {
-        return when (_activeProvider.value) {
-            PriorityAiProvider.BACKEND_CLOUD -> backendPriorityAiService
-            PriorityAiProvider.GOOGLE_AICORE -> googleAiCorePriorityService
-        }
     }
 
     /**
@@ -56,10 +31,9 @@ class PriorityAiManager @Inject constructor(
         packageName: String,
         messages: List<ChatMessage>
     ): List<ObligationEntity> {
-        val service = getActiveService()
-        Log.i(TAG, "===> [PRIORITY EXTRACTION STARTED] key='$conversationKey', title='$conversationTitle', pkg='$packageName', msgs=${messages.size}, provider=${_activeProvider.value}")
+        Log.i(TAG, "===> [PRIORITY EXTRACTION STARTED] key='$conversationKey', title='$conversationTitle', pkg='$packageName', msgs=${messages.size}")
         val extracted = try {
-            service.extractObligations(
+            backendPriorityAiService.extractObligations(
                 conversationKey = conversationKey,
                 conversationTitle = conversationTitle,
                 packageName = packageName,

@@ -28,7 +28,6 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Cloud-based obligation extraction service calling backend /ai/extract-obligations.
- * Prepared for future backend deployment.
  */
 @Singleton
 class BackendPriorityAiService @Inject constructor(
@@ -37,7 +36,7 @@ class BackendPriorityAiService @Inject constructor(
     private val sessionManager: UserSessionManager,
     private val openAiRepository: OpenAiRepository,
     @param:ApplicationContext private val context: Context
-) : PriorityAiService {
+) {
 
     companion object {
         private const val TAG = "BackendPriorityAi"
@@ -54,7 +53,7 @@ class BackendPriorityAiService @Inject constructor(
         }
     }
 
-    override suspend fun extractObligations(
+    suspend fun extractObligations(
         conversationKey: String,
         conversationTitle: String,
         packageName: String,

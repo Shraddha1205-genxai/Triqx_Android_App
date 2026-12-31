@@ -1,10 +1,8 @@
 package com.example.triqx
 
 import com.example.triqx.data.local.UserProfile
-import com.example.triqx.data.remote.MockOtpAuthService
 import com.example.triqx.ui.auth.LoginStep
 import com.example.triqx.ui.auth.LoginUiState
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -31,34 +29,6 @@ class AuthUnitTest {
         val singleNameProfile = UserProfile(firstName = "Triqx")
         assertEquals("Triqx", singleNameProfile.fullName)
         assertEquals("T", singleNameProfile.initials)
-    }
-
-    @Test
-    fun mockOtpAuthService_validatesExpectedCodes() = runBlocking {
-        val service = MockOtpAuthService()
-
-        // Test 6-digit OTP
-        val result6 = service.verifyOtp("+91 9876543210", "123456")
-        assertTrue(result6.isSuccess)
-        assertNotNull(result6.getOrNull())
-
-        // Test 5-digit OTP
-        val result5 = service.verifyOtp("+91 9876543210", "12345")
-        assertTrue(result5.isSuccess)
-
-        // Test Invalid OTP
-        val resultInvalid = service.verifyOtp("+91 9876543210", "000000")
-        assertTrue(resultInvalid.isFailure)
-    }
-
-    @Test
-    fun mockOtpAuthService_sendOtp_rejectsBlankPhone() = runBlocking {
-        val service = MockOtpAuthService()
-        val failureResult = service.sendOtp("")
-        assertTrue(failureResult.isFailure)
-
-        val successResult = service.sendOtp("+91 9876543210")
-        assertTrue(successResult.isSuccess)
     }
 
     @Test

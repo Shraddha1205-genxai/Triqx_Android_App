@@ -46,7 +46,6 @@ import com.example.triqx.ui.auth.ProfileSetupScreen
 import com.example.triqx.ui.auth.ProfileSetupViewModel
 import com.example.triqx.ui.apps.AppSelectionScreen
 import com.example.triqx.ui.apps.AppViewModel
-import com.example.triqx.ui.apps.ImportantAppsScreen
 import com.example.triqx.ui.contacts.ContactDetailsScreen
 import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.filters.PriorityFiltersScreen
