@@ -9,19 +9,11 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.example.triqx.data.local.AppDao
-import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ContactDao
-import com.example.triqx.data.local.ContactEntity
-import com.example.triqx.data.local.ConversationDao
-import com.example.triqx.data.local.ConversationEntity
 import com.example.triqx.data.local.NotificationDao
-import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.data.local.ReplyActionStore
-import com.example.triqx.data.remote.ai.PriorityAiManager
-import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.ContactMatcher
-import com.example.triqx.utils.EmailUtils
 import com.google.gson.GsonBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -63,11 +55,9 @@ class TriqxNotificationListenerService : NotificationListenerService() {
     }
 
     @Inject lateinit var notificationDao: NotificationDao
-    @Inject lateinit var conversationDao: ConversationDao
     @Inject lateinit var appDao: AppDao
     @Inject lateinit var contactDao: ContactDao
-    @Inject lateinit var openAiRepository: OpenAiRepository
-    @Inject lateinit var priorityAiManager: PriorityAiManager
+    @Inject lateinit var incomingMessageProcessor: IncomingMessageProcessor
     @Inject lateinit var replyActionStore: ReplyActionStore
     @Inject lateinit var emailAccountStore: com.example.triqx.data.local.EmailAccountStore
     @Inject lateinit var mapperRegistry: com.example.triqx.service.mapper.NotificationMapperRegistry
@@ -424,172 +414,25 @@ class TriqxNotificationListenerService : NotificationListenerService() {
             "Error: ${e.message}"
         }
 
-        serviceScope.launch {
-            val isImportantApp = appDao.isAppImportant(packageName).first()
-
-            // Check if notification traces back to a priority contact.
-            // Scored, whole-word / exact-identifier matching (see ContactMatcher) instead of the old
-            // substring checks that matched "Raj" inside "Rajesh" or any message merely mentioning a VIP.
-            val priorityContacts = contactDao.getAllContacts().first()
-            val contactMatch = ContactMatcher.findBestMatch(
-                contacts = priorityContacts,
-                title = title,
-                text = text,
-                senderNames = latestSenderNames,
-                senderEmails = emailSet,
-                contactLookupUris = uriSet
-            )
-            val matchedContact = contactMatch?.contact
-            if (contactMatch != null) {
-                Log.d(TAG, "VIP match: contactId=${contactMatch.contact.id} via ${contactMatch.reason} (score ${contactMatch.score})")
-            }
-            val isFromPriorityContact = (matchedContact != null)
-
-            // --- GUARD: HISTORY, CONVERSATIONS, SMART REPLIES & REPLY ACTIONS ONLY FOR ALLOWED APPS OR VIP CONTACTS ---
-            if (!isImportantApp && !isFromPriorityContact) {
-                return@launch
-            }
-
-            // --- 1. PARSE NOTIFICATION VIA MODULAR APP MAPPER ---
-            val parsed = mapperRegistry.getMapper(packageName).parse(sbn, rawJson, matchedContact)
-            val conversationKey = computeConversationKey(packageName, parsed.chatTag)
-
-            val isFromYou = parsed.isFromYou
-
-            val senderName = if (isFromYou) {
-                "You"
-            } else if (parsed.individualSender.isNotBlank()) {
-                parsed.individualSender
-            } else {
-                parsed.conversationTitle
-            }
-            val cleanSubText = if (EmailProvider.isEmailPackage(packageName)) parsed.subText else null
-            val cleanReceiver = EmailUtils.cleanEmail(parsed.receiverIdentifier)
-            val resolvedSenderEmail = EmailUtils.cleanEmail(parsed.senderIdentifier)
-                ?: (EmailUtils.cleanEmail(senderEmail)?.takeIf { cleanReceiver == null || !it.equals(cleanReceiver, ignoreCase = true) })
-                ?: matchedContact?.primaryEmail
-
-            val persistentMediaUri = com.example.triqx.utils.LocalMediaCache.cacheMediaToFile(
-                context = applicationContext,
-                sourceUriString = parsed.mediaUri
-            )
-
-            // --- 2. RECORD CLEAN NOTIFICATION IN NotificationDao (FOR DEBUG TAB & HISTORY) ---
-            val existing = notificationDao.getLatestMatching(packageName, senderName, parsed.bodyText)
-            if (existing != null && (timestamp - existing.timestamp < 60 * 60 * 1000L || existing.notificationKey == sbn.key)) {
-                notificationDao.updateTimestampAndJson(existing.id, timestamp, rawJson)
-            } else {
-                notificationDao.insertNotification(
-                    NotificationEntity(
-                        packageName = packageName,
-                        title = senderName,
-                        text = parsed.bodyText,
-                        senderEmail = resolvedSenderEmail,
-                        contactLookupUri = contactLookupUri,
-                        rawJson = rawJson,
-                        notificationKey = sbn.key,
-                        timestamp = timestamp,
-                        mediaUri = persistentMediaUri,
-                        mediaType = parsed.mediaType
-                    )
-                )
-            }
-
-            // --- 4. PERSIST ACTION TO UNIFIED STORE ---
-            val extractedReplyAction = extractReplyAction(notification)
-            if (extractedReplyAction != null) {
-                replyActionStore.put(conversationKey, extractedReplyAction)
-            }
-
-            // --- 5. UPDATE CONVERSATION ENTITY IN ROOM ---
-            if (!isFromYou) {
-                val currentConversation = conversationDao.findConversationByKey(conversationKey)
-
-                val newChatMessage = ChatMessage(
-                    senderName = senderName,
-                    subText = cleanSubText,
-                    bodyText = parsed.bodyText,
-                    timestamp = timestamp,
-                    isFromYou = isFromYou,
-                    mediaUri = persistentMediaUri,
-                    mediaType = parsed.mediaType
-                )
-
-                val updatedMessages = ((currentConversation?.messages ?: emptyList()) + newChatMessage)
-                    .sortedByDescending { it.timestamp }
-                    .distinctBy { "${it.senderName}_${it.bodyText}_${it.timestamp / 1000}" }
-
-                val cleanSender = EmailUtils.cleanEmail(resolvedSenderEmail)
-                    ?: matchedContact?.primaryPhone
-                    ?: EmailUtils.cleanEmail(currentConversation?.senderIdentifier)
-                    ?: currentConversation?.senderIdentifier
-                val finalReceiver = cleanReceiver
-                    ?: EmailUtils.cleanEmail(currentConversation?.receiverIdentifier)
-
-                val entityToSave = ConversationEntity(
-                    conversationKey = conversationKey,
-                    packageName = packageName,
-                    contactId = matchedContact?.id ?: currentConversation?.contactId,
-                    title = parsed.conversationTitle,
-                    senderIdentifier = cleanSender,
-                    receiverIdentifier = finalReceiver,
-                    messages = updatedMessages,
-                    latestTimestamp = timestamp,
-                    latestNotificationKey = sbn.key,
-                    customPrompt = currentConversation?.customPrompt,
-                    replyCount = currentConversation?.replyCount
-                )
-                conversationDao.upsertPreservingAiSettings(entityToSave)
-
-                Log.i(TAG, "===> [CONVERSATION TABLE UPSERT] key='${entityToSave.conversationKey}', title='${entityToSave.title}', sender='${newChatMessage.senderName}', isFromYou=${newChatMessage.isFromYou}, subText='${newChatMessage.subText}', body='${newChatMessage.bodyText}', totalMsgs=${updatedMessages.size}")
-
-                val chatTitle = parsed.conversationTitle
-
-                // --- 6. TRIGGER ASSISTANT NOTIFICATION & PRIORITY OBLIGATION EXTRACTION ---
-                if (parsed.bodyText.isNotBlank()) {
-                    // Extract priority obligations (bills, deadlines, promises) using AI Core concurrently
-                    serviceScope.launch {
-                        try {
-                            priorityAiManager.extractAndSaveObligations(
-                                conversationKey = conversationKey,
-                                conversationTitle = chatTitle,
-                                packageName = packageName,
-                                messages = updatedMessages
-                            )
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Priority extraction error for '$conversationKey': ${e.message}")
-                        }
-                    }
-
-                    Log.i(TAG, "===> [ASSISTANT FLOW] 1. Message saved in conversation. Calling AI replies API for '$conversationKey'...")
-                    val smartReplies = openAiRepository.getOrGenerateReplies(conversationKey, chatTitle, updatedMessages)
-                    Log.i(TAG, "===> [ASSISTANT FLOW] 2. Received & saved ${smartReplies.size} replies. Posting assistant notification...")
-
-                    TriqxAssistantNotificationManager.postOrUpdateAssistantNotification(
-                        context = applicationContext,
-                        groupKey = conversationKey,
-                        contactOrTitle = chatTitle,
-                        packageName = packageName,
-                        notificationKey = sbn.key,
-                        contactId = matchedContact?.id ?: currentConversation?.contactId,
-                        senderIdentifier = cleanSender,
-                        receiverIdentifier = finalReceiver,
-                        latestMessageText = parsed.bodyText,
-                        timestamp = timestamp,
-                        smartReplies = smartReplies
-                    )
-                }
-            }
-        }
+        val incoming = IncomingNotification(
+            sbn = sbn,
+            title = title,
+            text = text,
+            senderEmail = senderEmail,
+            contactLookupUri = contactLookupUri,
+            senderEmails = emailSet,
+            contactLookupUris = uriSet,
+            latestSenderNames = latestSenderNames,
+            rawJson = rawJson,
+            replyAction = extractReplyAction(notification),
+            timestamp = timestamp
+        )
+        serviceScope.launch { incomingMessageProcessor.process(incoming) }
     }
 
     // =============================
     // Helpers
     // =============================
-
-    fun computeConversationKey(packageName: String, chatTag: String): String {
-        return "${packageName}_$chatTag"
-    }
 
     private fun deepExtract(bundle: Bundle?): Map<String, Any?> {
         if (bundle == null) return emptyMap()
