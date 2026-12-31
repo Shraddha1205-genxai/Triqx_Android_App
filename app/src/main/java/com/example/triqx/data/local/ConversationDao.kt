@@ -28,7 +28,8 @@ interface ConversationDao {
         val entityToSave = conversation.copy(
             customPrompt = conversation.customPrompt ?: existing?.customPrompt,
             replyCount = conversation.replyCount ?: existing?.replyCount,
-            contactId = conversation.contactId ?: existing?.contactId
+            contactId = conversation.contactId ?: existing?.contactId,
+            answeredAt = conversation.answeredAt ?: existing?.answeredAt
         )
         insertOrUpdate(entityToSave)
     }

@@ -10,9 +10,10 @@ import androidx.room.TypeConverters
         AppEntity::class,
         NotificationEntity::class,
         ConversationEntity::class,
-        ObligationEntity::class
+        ObligationEntity::class,
+        ActivityLogEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -22,4 +23,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
     abstract fun conversationDao(): ConversationDao
     abstract fun obligationDao(): ObligationDao
+    abstract fun activityLogDao(): ActivityLogDao
 }

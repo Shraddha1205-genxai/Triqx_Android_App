@@ -21,7 +21,10 @@ data class ObligationEntity(
     val status: String = "Pending",                              // Pending, In Progress, Done, Dismissed, Deleted (kept so it is not added again)
     val conversationKey: String? = null,                         // Link to the original notification conversation
     val completedAt: Long? = null,                               // When it was done, dismissed or deleted
-    val confidence: Float = 1.0f                                 // How confident AI is (0.0 to 1.0)
+    val confidence: Float = 1.0f,                                // How confident AI is (0.0 to 1.0)
+    val sourceSender: String? = null,                            // Newest message when the item was added; null on older items
+    val sourceText: String? = null,
+    val sourceTimestamp: Long? = null
 )
 
 val ObligationEntity.isOpen: Boolean

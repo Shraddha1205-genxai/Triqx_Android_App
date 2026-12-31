@@ -2,6 +2,7 @@ package com.example.triqx.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.triqx.data.local.ActivityLogDao
 import com.example.triqx.data.local.AppDatabase
 import com.example.triqx.data.local.AppDao
 import com.example.triqx.data.local.ContactDao
@@ -63,6 +64,27 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE obligations ADD COLUMN sourceSender TEXT")
+            db.execSQL("ALTER TABLE obligations ADD COLUMN sourceText TEXT")
+            db.execSQL("ALTER TABLE obligations ADD COLUMN sourceTimestamp INTEGER")
+            db.execSQL("ALTER TABLE conversations ADD COLUMN answeredAt INTEGER")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `activity_log` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `type` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `obligationId` INTEGER,
+                    `conversationKey` TEXT,
+                    `timestamp` INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
@@ -71,7 +93,7 @@ object DatabaseModule {
             AppDatabase::class.java,
             "triqx_database"
         )
-        .addMigrations(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+        .addMigrations(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
         // Versions 1 to 9 have no migrations. From 10 on, a missing migration must fail instead of wiping data.
         .fallbackToDestructiveMigrationFrom(false, 1, 2, 3, 4, 5, 6, 7, 8, 9)
         .build()
@@ -100,5 +122,10 @@ object DatabaseModule {
     @Provides
     fun provideObligationDao(database: AppDatabase): ObligationDao {
         return database.obligationDao()
+    }
+
+    @Provides
+    fun provideActivityLogDao(database: AppDatabase): ActivityLogDao {
+        return database.activityLogDao()
     }
 }

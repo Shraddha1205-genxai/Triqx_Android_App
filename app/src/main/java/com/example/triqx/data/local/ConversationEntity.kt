@@ -19,5 +19,6 @@ data class ConversationEntity(
     val latestTimestamp: Long,                   // Timestamp of the latest message for sorting
     val latestNotificationKey: String? = null,   // Android notification slot key for live dismiss/reply
     val customPrompt: String? = null,            // Conversation-specific AI prompt override
-    val replyCount: Int? = null                  // Conversation-specific number of replies override
+    val replyCount: Int? = null,                 // Conversation-specific number of replies override
+    val answeredAt: Long? = null                 // When the user marked the chat as answered
 )

@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import com.example.triqx.data.local.ActivityLogDao
 import com.example.triqx.data.local.AppDao
 import com.example.triqx.data.local.ContactDao
 import com.example.triqx.data.local.NotificationDao
@@ -47,6 +48,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
     companion object {
         private const val TAG = "TriqxReply"
         private val HISTORY_RETENTION_MS = TimeUnit.DAYS.toMillis(7)
+        private val ACTIVITY_RETENTION_MS = TimeUnit.DAYS.toMillis(30)
 
         var instance: TriqxNotificationListenerService? = null
             private set
@@ -55,6 +57,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
     }
 
     @Inject lateinit var notificationDao: NotificationDao
+    @Inject lateinit var activityLogDao: ActivityLogDao
     @Inject lateinit var appDao: AppDao
     @Inject lateinit var contactDao: ContactDao
     @Inject lateinit var incomingMessageProcessor: IncomingMessageProcessor
@@ -95,6 +98,7 @@ class TriqxNotificationListenerService : NotificationListenerService() {
         serviceScope.launch {
             try {
                 notificationDao.deleteOlderThan(System.currentTimeMillis() - HISTORY_RETENTION_MS)
+                activityLogDao.deleteOlderThan(System.currentTimeMillis() - ACTIVITY_RETENTION_MS)
             } catch (e: Exception) {
                 Log.e(TAG, "Error deleting old notification history: ${e.message}", e)
             }
