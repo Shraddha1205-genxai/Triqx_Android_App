@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -56,6 +57,8 @@ import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.notifications.Conversation
 import com.example.triqx.ui.notifications.NotificationViewModel
 import com.example.triqx.ui.components.ChatTime
+import com.example.triqx.ui.priority.rememberNow
+import kotlinx.coroutines.launch
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -109,6 +112,7 @@ fun HomeScreen(
     viewModel: NotificationViewModel,
     onConversationClick: (String) -> Unit,
     onViewContact: (String) -> Unit,
+    onNavigateToPriority: () -> Unit,
     onNavigateToContacts: () -> Unit,
     onNavigateToApps: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
@@ -120,6 +124,33 @@ fun HomeScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAppId by rememberSaveable { mutableStateOf("ALL") }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+
+    val now = rememberNow()
+    val conversationsLoaded by viewModel.conversationsLoaded.collectAsStateWithLifecycle()
+    val openTasks by viewModel.openTasks.collectAsStateWithLifecycle()
+    var showOnlyToAnswer by rememberSaveable { mutableStateOf(false) }
+    val toAnswer = remember(groups, now) {
+        groups.filter { mayNeedReply(it.messages.firstOrNull(), it.senderIdentifier ?: it.title, it.answeredAt, now) }
+    }
+    val todayVisible = searchQuery.isBlank() && conversationsLoaded && openTasks != null &&
+        (toAnswer.isNotEmpty() || openTasks.orEmpty().any { needsAttentionToday(it, now) })
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    BackHandler(enabled = showOnlyToAnswer) { showOnlyToAnswer = false }
+
+    fun markAnswered(group: Conversation) {
+        viewModel.setAnsweredAt(group.groupKey, System.currentTimeMillis())
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "Marked as answered",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.setAnsweredAt(group.groupKey, group.answeredAt)
+        }
+    }
 
     // Dynamic app filters: "All" first, then only apps with active notifications, ordered by most recent notification
     val availableAppFilters = remember(groups, context) {
@@ -159,8 +190,8 @@ fun HomeScreen(
         }
     }
 
-    val filteredGroups = remember(groups, searchQuery, selectedAppId, context) {
-        var result = groups
+    val filteredGroups = remember(groups, toAnswer, showOnlyToAnswer, searchQuery, selectedAppId, context) {
+        var result = if (showOnlyToAnswer) toAnswer else groups
 
         if (selectedAppId != "ALL") {
             result = result.filter { conv ->
@@ -197,7 +228,11 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // Above the docked search bar
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = dockedSearchBarClearance()))
+        }
     ) { innerPadding ->
       Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -247,208 +282,243 @@ fun HomeScreen(
                 }
             }
 
-            // App Filter Chips (App-wise filter: All, WhatsApp, Gmail, etc. with most recent first)
-            if (availableAppFilters.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = Dimens.SpacingPico, bottom = Dimens.SpacingPico),
-                    contentPadding = PaddingValues(horizontal = Dimens.SpacingStandard),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
-                ) {
-                    items(
-                        items = availableAppFilters,
-                        key = { it.id }
-                    ) { filter ->
-                        val isSelected = filter.id == selectedAppId
-                        TriqxFilterChip(
-                            label = filter.displayName,
-                            packageName = filter.packageName,
-                            isSelected = isSelected,
-                            onClick = {
-                                selectedAppId = if (isSelected && filter.id != "ALL") "ALL" else filter.id
+            val onViewContactStable = remember(onViewContact) { onViewContact }
+            val onDeleteConversationAction = remember(viewModel, context) {
+                { group: Conversation ->
+                    viewModel.deleteConversation(group)
+                    Toast.makeText(context, "Conversation deleted", Toast.LENGTH_SHORT).show()
+                }
+            }
+            val onDeleteChatsAction = remember(viewModel, context) {
+                { group: Conversation ->
+                    viewModel.deleteChats(group)
+                    Toast.makeText(context, "Chats deleted", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            // Everything below the title scrolls together
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = Dimens.SpacingNano,
+                    bottom = dockedSearchBarClearance()
+                )
+            ) {
+                // One item, so the list stays at the top when the card appears
+                item(key = "header") {
+                    Column {
+                        if (showOnlyToAnswer) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = Dimens.SpacingStandard, end = Dimens.SpacingSmall)
+                            ) {
+                                Text(
+                                    text = "May need a reply",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { showOnlyToAnswer = false }) { Text("Show all chats") }
                             }
-                        )
-                    }
-                }
-            }
-
-            // Permission Warning Banner if listener disabled
-            if (!isEnabled) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingMicro),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.errorContainer
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            TriqxIcons.NotificationsActive,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Notification Access Required",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = "Enable access to capture priority messages",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                context.startActivity(intent)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text("Turn On", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            // Main Content: Empty State vs Conversation List
-            if (groups.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = 70.dp)
-                        .offset(y = (-16).dp)
-                        .padding(horizontal = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(72.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    TriqxIcons.NotificationsActive,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(36.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                        } else {
+                            if (todayVisible) {
+                                TodayCard(
+                                    chatsToAnswer = toAnswer.map { it.title },
+                                    openTasks = openTasks.orEmpty(),
+                                    now = now,
+                                    onShowChatsToAnswer = {
+                                        selectedAppId = "ALL"
+                                        showOnlyToAnswer = true
+                                    },
+                                    onOpenPriority = onNavigateToPriority
                                 )
                             }
+
+                            // App Filter Chips (App-wise filter: All, WhatsApp, Gmail, etc. with most recent first)
+                            if (availableAppFilters.isNotEmpty()) {
+                                LazyRow(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Dimens.SpacingPico, bottom = Dimens.SpacingPico),
+                                    contentPadding = PaddingValues(horizontal = Dimens.SpacingStandard),
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
+                                ) {
+                                    items(
+                                        items = availableAppFilters,
+                                        key = { it.id }
+                                    ) { filter ->
+                                        val isSelected = filter.id == selectedAppId
+                                        TriqxFilterChip(
+                                            label = filter.displayName,
+                                            packageName = filter.packageName,
+                                            isSelected = isSelected,
+                                            onClick = {
+                                                selectedAppId = if (isSelected && filter.id != "ALL") "ALL" else filter.id
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
 
-                        Spacer(modifier = Modifier.height(Dimens.SpacingStandard))
+                        // Permission Warning Banner if listener disabled
+                        if (!isEnabled) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingMicro),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.errorContainer
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        TriqxIcons.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Notification Access Required",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                        Text(
+                                            text = "Enable access to capture priority messages",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    }
+                                    Button(
+                                        onClick = {
+                                            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                            context.startActivity(intent)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Turn On", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
-                        Text(
-                            text = "No Messages",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(Dimens.SpacingSmall))
-                        Text(
-                            text = "Important conversations will appear here.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = Dimens.SpacingStandard)
-                        )
-
-                        Spacer(modifier = Modifier.height(Dimens.SpacingLarge))
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                if (groups.isEmpty()) {
+                    item(key = "empty") {
+                        Box(
+                            // Centered on the page, or just below whatever is above it
+                            modifier = if (todayVisible || !isEnabled) Modifier.fillMaxWidth().padding(24.dp)
+                            else Modifier
+                                .fillParentMaxSize()
+                                .padding(bottom = 70.dp)
+                                .padding(horizontal = 24.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            OutlinedButton(
-                                onClick = onNavigateToContacts,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(TriqxIcons.Contacts, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Contacts", fontWeight = FontWeight.SemiBold)
-                            }
-                            Button(
-                                onClick = onNavigateToApps,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                            ) {
-                                Icon(TriqxIcons.Grid3x3, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Apps", fontWeight = FontWeight.SemiBold)
+                                Surface(
+                                    modifier = Modifier.size(72.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            TriqxIcons.NotificationsActive,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(36.dp),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(Dimens.SpacingStandard))
+
+                                Text(
+                                    text = "No Messages",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(Dimens.SpacingSmall))
+                                Text(
+                                    text = "Important conversations will appear here.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = Dimens.SpacingStandard)
+                                )
+
+                                Spacer(modifier = Modifier.height(Dimens.SpacingLarge))
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onNavigateToContacts,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(46.dp)
+                                    ) {
+                                        Icon(TriqxIcons.Contacts, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Contacts", fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Button(
+                                        onClick = onNavigateToApps,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(46.dp)
+                                    ) {
+                                        Icon(TriqxIcons.Grid3x3, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Apps", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            } else if (filteredGroups.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = 70.dp)
-                        .offset(y = (-16).dp)
-                        .padding(horizontal = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val emptyMessage = when {
-                        searchQuery.isNotBlank() && selectedAppId != "ALL" ->
-                            "No $selectedAppId messages match \"$searchQuery\""
-                        searchQuery.isNotBlank() ->
-                            "No messages match \"$searchQuery\""
-                        selectedAppId != "ALL" ->
-                            "No messages from $selectedAppId"
-                        else ->
-                            "No messages found"
+                } else if (filteredGroups.isEmpty()) {
+                    item(key = "no_match") {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 64.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val emptyMessage = when {
+                                searchQuery.isNotBlank() && selectedAppId != "ALL" ->
+                                    "No $selectedAppId messages match \"$searchQuery\""
+                                searchQuery.isNotBlank() ->
+                                    "No messages match \"$searchQuery\""
+                                selectedAppId != "ALL" ->
+                                    "No messages from $selectedAppId"
+                                showOnlyToAnswer ->
+                                    "No chats need a reply right now"
+                                else ->
+                                    "No messages found"
+                            }
+                            Text(
+                                text = emptyMessage,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    Text(
-                        text = emptyMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                val onViewContactStable = remember(onViewContact) { onViewContact }
-                val onDeleteConversationAction = remember(viewModel, context) {
-                    { group: Conversation ->
-                        viewModel.deleteConversation(group)
-                        Toast.makeText(context, "Conversation deleted", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                val onDeleteChatsAction = remember(viewModel, context) {
-                    { group: Conversation ->
-                        viewModel.deleteChats(group)
-                        Toast.makeText(context, "Chats deleted", Toast.LENGTH_SHORT).show()
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = Dimens.SpacingNano,
-                        bottom = dockedSearchBarClearance()
-                    )
-                ) {
+                } else {
                     items(
                         items = filteredGroups,
                         key = { it.groupKey },
@@ -467,6 +537,8 @@ fun HomeScreen(
                         WhatsAppConversationCard(
                             group = group,
                             onClick = clickHandler,
+                            mayNeedReply = group in toAnswer,
+                            onMarkAnswered = if (showOnlyToAnswer) { { markAnswered(group) } } else null,
                             onDeleteConversation = deleteConversationHandler,
                             onDeleteChats = deleteChatsHandler,
                             onViewContact = onViewContactStable
@@ -563,6 +635,8 @@ private fun TriqxFilterChip(
 fun WhatsAppConversationCard(
     group: Conversation,
     onClick: () -> Unit,
+    mayNeedReply: Boolean,
+    onMarkAnswered: (() -> Unit)?,
     onDeleteConversation: () -> Unit,
     onDeleteChats: () -> Unit,
     onViewContact: (String) -> Unit
@@ -690,12 +764,34 @@ fun WhatsAppConversationCard(
                 }
             }
 
-            // Right Column: Timestamp
-            Text(
-                text = formattedDate,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // Right Column: Timestamp and "Reply" tag
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = formattedDate,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (mayNeedReply) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = Dimens.SpacingMicro)
+                    ) {
+                        Text(
+                            text = "Reply",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
+            if (onMarkAnswered != null) {
+                IconButton(onClick = onMarkAnswered) {
+                    Icon(TriqxIcons.Check, contentDescription = "Mark as answered")
+                }
+            }
         }
 
         // Long-press Context Menu anchored at touch position

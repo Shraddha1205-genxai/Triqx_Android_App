@@ -281,6 +281,13 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 },
+                                onNavigateToPriority = {
+                                    navController.navigate("priority") {
+                                        popUpTo("home") { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
                                 onNavigateToContacts = {
                                     navController.navigate("filters?tab=contacts") {
                                         popUpTo("home") { saveState = true }

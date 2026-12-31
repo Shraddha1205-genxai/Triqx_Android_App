@@ -528,7 +528,7 @@ private fun SettingsGroup(
     }
 }
 
-/** The one row layout used on this screen and in the activity list: icon tile, title, subtitle, trailing control. */
+/** The one row layout used on this screen, in the activity list and on the Today card: icon tile, title, subtitle, trailing control. */
 @Composable
 internal fun SettingsRow(
     icon: ImageVector,

@@ -29,7 +29,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
@@ -192,14 +195,17 @@ private class ObligationActions(
     val openChat: (ObligationEntity) -> Unit
 )
 
-/** Current time, refreshed every minute so "Due in 5 min" and the sections stay correct. */
+/** Current time, refreshed every minute and when the app comes back, so "Due in 5 min" and the sections stay correct. */
 @Composable
-private fun rememberNow(): Long {
+internal fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L)
-            now = System.currentTimeMillis()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(60_000L)
+            }
         }
     }
     return now

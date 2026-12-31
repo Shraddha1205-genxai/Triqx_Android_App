@@ -73,6 +73,9 @@ interface ConversationDao {
         }
     }
 
+    @Query("UPDATE conversations SET answeredAt = :answeredAt WHERE conversationKey = :key")
+    suspend fun updateAnsweredAt(key: String, answeredAt: Long?)
+
     @Query("UPDATE conversations SET messages = '[]', latestNotificationKey = NULL WHERE conversationKey = :key")
     suspend fun clearMessages(key: String)
 }

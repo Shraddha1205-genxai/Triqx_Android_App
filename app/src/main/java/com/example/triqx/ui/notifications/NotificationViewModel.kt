@@ -13,6 +13,8 @@ import com.example.triqx.data.local.ConversationDao
 import com.example.triqx.data.local.ConversationEntity
 import com.example.triqx.data.local.NotificationDao
 import com.example.triqx.data.local.NotificationEntity
+import com.example.triqx.data.local.ObligationDao
+import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.repository.ActivityLogger
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.data.repository.OutgoingReplyRecorder
@@ -51,7 +53,8 @@ data class Conversation(
     val canReply: Boolean,                       // Whether RemoteInput reply is available
     val latestNotificationKey: String,           // Android notification key for reply/dismiss
     val customPrompt: String? = null,            // Conversation-specific AI prompt
-    val replyCount: Int? = null                  // Conversation-specific number of replies
+    val replyCount: Int? = null,                 // Conversation-specific number of replies
+    val answeredAt: Long? = null                 // When the user marked the chat as answered
 ) {
     // Backward-compatibility getters
     val specificIdentifier: String? get() = senderIdentifier
@@ -64,6 +67,7 @@ class NotificationViewModel @Inject constructor(
     private val conversationDao: ConversationDao,
     private val contactDao: ContactDao,
     private val appDao: AppDao,
+    obligationDao: ObligationDao,
     private val openAiRepository: OpenAiRepository,
     private val outgoingReplyRecorder: OutgoingReplyRecorder,
     private val activityLogger: ActivityLogger,
@@ -126,6 +130,10 @@ class NotificationViewModel @Inject constructor(
     .onEach { _conversationsLoaded.value = true }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Open tasks for the Today card; null until the first read. */
+    val openTasks: StateFlow<List<ObligationEntity>?> = obligationDao.getActiveObligations()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     init {
         viewModelScope.launch {
             conversationDao.getAllConversations().collect { list ->
@@ -176,7 +184,8 @@ class NotificationViewModel @Inject constructor(
                 canReply = canReplyAny,
                 latestNotificationKey = entity.latestNotificationKey ?: "",
                 customPrompt = entity.customPrompt,
-                replyCount = entity.replyCount
+                replyCount = entity.replyCount,
+                answeredAt = entity.answeredAt
             )
         }.sortedByDescending { it.latestTimestamp }
     }
@@ -381,6 +390,13 @@ class NotificationViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             TriqxNotificationListenerService.instance?.dismissNotification(notification.notificationKey)
             notificationDao.deleteNotificationById(notification.id)
+        }
+    }
+
+    /** Null means not answered (Undo). */
+    fun setAnsweredAt(groupKey: String, answeredAt: Long?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            conversationDao.updateAnsweredAt(groupKey, answeredAt)
         }
     }
 
