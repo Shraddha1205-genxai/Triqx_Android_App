@@ -230,6 +230,21 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** [onResult] gets false when the profile was kept on this phone but could not be saved to the account. */
+    fun saveAboutYou(
+        aboutMe: String,
+        professionalDetails: String,
+        instructions: String,
+        onResult: (Boolean) -> Unit
+    ) {
+        val profile = userProfile.value ?: return
+        saveAdditionalPrompt(instructions)
+        viewModelScope.launch {
+            val updated = profile.copy(aboutMe = aboutMe.trim(), professionalDetails = professionalDetails.trim())
+            onResult(authRepository.updateProfile(updated).isSuccess)
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             authRepository.logout()

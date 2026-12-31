@@ -47,7 +47,7 @@ class IncomingMessageProcessorTest {
             gson,
             SecureTokenStore(context.getSharedPreferences("test_tokens", Context.MODE_PRIVATE), KeystoreTokenCipher())
         )
-        val repository = OpenAiRepository(BackendAiService(offline, gson, session), db.appDao(), db.conversationDao(), context)
+        val repository = OpenAiRepository(BackendAiService(offline, gson, session), db.appDao(), db.conversationDao(), session, context)
         return IncomingMessageProcessor(
             db.notificationDao(),
             db.conversationDao(),

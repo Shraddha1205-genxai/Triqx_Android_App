@@ -5,9 +5,11 @@ import android.util.Log
 import com.example.triqx.data.local.AppDao
 import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ConversationDao
+import com.example.triqx.data.local.UserSessionManager
 import com.example.triqx.data.remote.BackendAiService
 import com.example.triqx.data.remote.dto.ReplyMessageDto
 import com.example.triqx.data.remote.dto.SmartReplyRequest
+import com.example.triqx.data.remote.dto.toReplyUserProfile
 import com.example.triqx.utils.Constants
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -44,6 +46,7 @@ class OpenAiRepository @Inject constructor(
     private val backendAiService: BackendAiService,
     private val appDao: AppDao,
     private val conversationDao: ConversationDao,
+    private val userSessionManager: UserSessionManager,
     @param:ApplicationContext private val context: Context
 ) {
 
@@ -343,7 +346,8 @@ class OpenAiRepository @Inject constructor(
             replyStyle = resolvedReplyStyle,
             additionalPrompt = resolvedPrompt,
             replyCount = resolvedReplyCount,
-            messages = dtoList
+            messages = dtoList,
+            userProfile = userSessionManager.userProfile.value?.toReplyUserProfile()
         )
 
         return try {

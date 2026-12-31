@@ -51,6 +51,7 @@ import com.example.triqx.ui.theme.PixelAvatarColors
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onNavigateToAboutYou: () -> Unit,
     onLogout: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -266,6 +267,14 @@ fun SettingsScreen(
                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = { showAiConfigDialog = true },
+                        trailing = { Chevron() }
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = TriqxIcons.Person,
+                        title = "What Triqx knows about you",
+                        subtitle = "Used to make replies sound like you",
+                        onClick = onNavigateToAboutYou,
                         trailing = { Chevron() }
                     )
                 }

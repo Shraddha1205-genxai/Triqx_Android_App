@@ -60,6 +60,7 @@ import com.example.triqx.ui.notifications.NotificationHistoryScreen
 import com.example.triqx.ui.notifications.NotificationViewModel
 import com.example.triqx.ui.priority.PriorityScreen
 import com.example.triqx.ui.priority.PriorityViewModel
+import com.example.triqx.ui.settings.AboutYouScreen
 import com.example.triqx.ui.settings.SettingsScreen
 import com.example.triqx.ui.settings.SettingsViewModel
 import com.example.triqx.ui.theme.Dimens
@@ -398,6 +399,7 @@ class MainActivity : ComponentActivity() {
                         composable("settings") {
                             SettingsScreen(
                                 viewModel = settingsViewModel,
+                                onNavigateToAboutYou = { navController.navigate("about_you") },
                                 onLogout = {
                                     navController.navigate("login") {
                                         popUpTo(0) { inclusive = true }
@@ -413,6 +415,12 @@ class MainActivity : ComponentActivity() {
                             NotificationDetailsScreen(
                                 notificationId = notificationId,
                                 viewModel = hiltViewModel(),
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("about_you") {
+                            AboutYouScreen(
+                                viewModel = settingsViewModel,
                                 onNavigateBack = { navController.popBackStack() }
                             )
                         }
