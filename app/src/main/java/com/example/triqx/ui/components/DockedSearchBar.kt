@@ -1,5 +1,6 @@
 package com.example.triqx.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.example.triqx.ui.navigation.TriqxBottomBarHeight
 import com.example.triqx.ui.theme.Dimens
@@ -67,7 +69,7 @@ private const val ClosedWidthFraction = 0.65f
  * bottom of the page (which ends where the bottom bar starts), and while the keyboard is open
  * it moves up to sit just above the keyboard.
  *
- * It rests as a short pill and opens to full width while it has focus or text.
+ * It rests as a short pill and opens to full width while it has focus or text. Back clears and closes it.
  */
 @Composable
 fun BoxScope.DockedSearchBar(
@@ -76,18 +78,16 @@ fun BoxScope.DockedSearchBar(
     placeholder: String,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
-    val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
-    val imeBottomPx = WindowInsets.ime.getBottom(density)
-    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
-    val barPx = with(density) { TriqxBottomBarHeight.roundToPx() }
-    // The keyboard covers the bottom bar too; only the part of it taller than the bar needs lifting over.
-    val liftPx = (imeBottomPx - (navBottomPx + barPx)).coerceAtLeast(0)
     val background = MaterialTheme.colorScheme.background
 
     var hasFocus by remember { mutableStateOf(false) }
     val isOpen = hasFocus || query.isNotEmpty()
+    BackHandler(enabled = isOpen) {
+        onQueryChange("")
+        focusManager.clearFocus()
+    }
     val widthFraction by animateFloatAsState(
         targetValue = if (isOpen) 1f else ClosedWidthFraction,
         animationSpec = tween(Dimens.AnimDurationMedium),
@@ -95,7 +95,7 @@ fun BoxScope.DockedSearchBar(
     )
 
     // Hiding the keyboard with an empty search closes the bar again
-    val isKeyboardOpen = imeBottomPx > 0
+    val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var wasKeyboardOpen by remember { mutableStateOf(false) }
     LaunchedEffect(isKeyboardOpen, query.isEmpty()) {
         if (wasKeyboardOpen && !isKeyboardOpen && query.isEmpty()) focusManager.clearFocus()
@@ -116,7 +116,7 @@ fun BoxScope.DockedSearchBar(
                     start = Dimens.SpacingStandard,
                     end = Dimens.SpacingStandard,
                     top = Dimens.SpacingMicro,
-                    bottom = with(density) { liftPx.toDp() } + Dimens.SpacingMicro
+                    bottom = keyboardLift() + Dimens.SpacingMicro
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -152,6 +152,15 @@ fun BoxScope.DockedSearchBar(
     }
 }
 
-/** Bottom padding a scrolling list needs so its last item clears the docked search bar. */
+/** How far the open keyboard reaches above the bottom navigation bar, which it covers too. */
 @Composable
-fun dockedSearchBarClearance(): Dp = Dimens.SearchBarHeight + DockFadeHeight + Dimens.SpacingStandard
+private fun keyboardLift(): Dp {
+    val density = LocalDensity.current
+    val keyboardPx = WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)
+    return (with(density) { keyboardPx.toDp() } - TriqxBottomBarHeight).coerceAtLeast(0.dp)
+}
+
+/** Bottom padding a scrolling list needs so its last item clears the docked search bar, also above the keyboard. */
+@Composable
+fun dockedSearchBarClearance(): Dp =
+    Dimens.SearchBarHeight + DockFadeHeight + Dimens.SpacingStandard + keyboardLift()

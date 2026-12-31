@@ -35,11 +35,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
+import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxEmptyState
 import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.TriqxIcons
@@ -51,9 +53,6 @@ import java.util.Locale
 
 /** Below this AI confidence an item is flagged "Needs review". */
 private const val LOW_CONFIDENCE = 0.6f
-
-/** Breathing room after the last item of a list. */
-private val ListEndPadding = 24.dp
 
 /** Corner radius of a group of rows, and the smaller radius where rows meet inside it. */
 private val GroupOuterRadius = 18.dp
@@ -81,7 +80,10 @@ fun PriorityScreen(
     val active by viewModel.activeObligations.collectAsStateWithLifecycle()
     val completed by viewModel.completedObligations.collectAsStateWithLifecycle()
 
+    val all by viewModel.allObligations.collectAsStateWithLifecycle()
+
     var tab by rememberSaveable { mutableStateOf(PriorityTab.Open) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var sheetItemId by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -127,7 +129,9 @@ fun PriorityScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = dockedSearchBarClearance()))
+        }
     ) { innerPadding ->
       Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -138,32 +142,51 @@ fun PriorityScreen(
         ) {
             PageTitle("Priority", modifier = Modifier.padding(horizontal = Dimens.SpacingStandard))
 
-            M3ExpressivePillTabSwitcher(
-                tabs = PriorityTab.entries,
-                selectedTab = tab,
-                onTabSelected = { tab = it },
-                tabLabel = { it.label },
-                tabBadgeCount = { if (it == PriorityTab.Open) active.size else 0 },
-                modifier = Modifier.padding(
-                    horizontal = Dimens.SpacingStandard,
-                    vertical = Dimens.SpacingSmall
+            // A search covers both tabs, so the switcher steps aside
+            if (searchQuery.isBlank()) {
+                M3ExpressivePillTabSwitcher(
+                    tabs = PriorityTab.entries,
+                    selectedTab = tab,
+                    onTabSelected = { tab = it },
+                    tabLabel = { it.label },
+                    tabBadgeCount = { if (it == PriorityTab.Open) active.size else 0 },
+                    modifier = Modifier.padding(
+                        horizontal = Dimens.SpacingStandard,
+                        vertical = Dimens.SpacingSmall
+                    )
                 )
-            )
+            }
 
-            when (tab) {
-                PriorityTab.Open -> OpenList(
+            when {
+                searchQuery.isNotBlank() -> TaskSearchResults(
+                    tasks = all,
+                    query = searchQuery,
+                    now = now,
+                    onComplete = actions.markDone,
+                    onOpenDetails = { sheetItemId = it.id },
+                    onRestore = { viewModel.restore(it.id) }
+                )
+                tab == PriorityTab.Open -> OpenList(
                     sections = sections,
                     now = now,
                     onComplete = actions.markDone,
                     onDismiss = actions.dismiss,
                     onOpenDetails = { sheetItemId = it.id }
                 )
-                PriorityTab.Done -> DoneList(
+                else -> DoneList(
                     items = completed,
                     now = now,
                     onRestore = { viewModel.restore(it.id) }
                 )
             }
+        }
+
+        if (active.isNotEmpty() || completed.isNotEmpty()) {
+            DockedSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search tasks, people or amounts"
+            )
         }
 
         TriqxHeader(actions = header, overdueCount = overdueCount)
@@ -252,7 +275,7 @@ private fun OpenList(
             description = "Bills, deadlines and promises Triqx finds in your messages will show up here.",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = ListEndPadding)
+                .padding(bottom = dockedSearchBarClearance())
         )
         return
     }
@@ -263,7 +286,7 @@ private fun OpenList(
             start = Dimens.SpacingStandard,
             end = Dimens.SpacingStandard,
             top = Dimens.SpacingMicro,
-            bottom = ListEndPadding
+            bottom = dockedSearchBarClearance()
         )
     ) {
         sections.forEachIndexed { sectionIndex, section ->
@@ -329,12 +352,13 @@ private fun SectionHeader(bucket: DueBucket, count: Int, isFirst: Boolean, modif
 
 /** One item: completion circle, title, a single line of context, and the amount if any. */
 @Composable
-private fun ObligationRow(
+internal fun ObligationRow(
     obligation: ObligationEntity,
     now: Long,
     shape: Shape,
     onComplete: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isOverdue = PriorityTime.isOverdue(obligation.dueTimestamp, now)
     val dueLabel = PriorityTime.dueLabel(obligation.dueTimestamp, now)
@@ -359,7 +383,7 @@ private fun ObligationRow(
     }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -722,7 +746,7 @@ private fun DoneList(
             description = "Items you mark done or dismiss appear here, so you can restore them if needed.",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = ListEndPadding)
+                .padding(bottom = dockedSearchBarClearance())
         )
         return
     }
@@ -733,7 +757,7 @@ private fun DoneList(
             start = Dimens.SpacingStandard,
             end = Dimens.SpacingStandard,
             top = Dimens.SpacingSmall,
-            bottom = ListEndPadding
+            bottom = dockedSearchBarClearance()
         )
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, obligation ->
@@ -751,7 +775,7 @@ private fun DoneList(
 }
 
 @Composable
-private fun CompletedRow(
+internal fun CompletedRow(
     obligation: ObligationEntity,
     now: Long,
     shape: Shape,

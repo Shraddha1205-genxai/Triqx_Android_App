@@ -30,10 +30,13 @@ import com.example.triqx.ui.apps.AppInfo
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.apps.GoogleAppCard
 import com.example.triqx.ui.components.ConfirmDeleteDialog
+import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
+import com.example.triqx.ui.components.NoResults
 import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.dockedSearchBarClearance
 import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.contacts.AddEditContactDialog
 import com.example.triqx.ui.contacts.ContactViewModel
@@ -45,6 +48,9 @@ enum class FilterTab(val title: String) {
     APPS("Apps"),
     CONTACTS("Contacts")
 }
+
+/** Keeps the end of a list clear of the floating add button. */
+private val AddButtonClearance = 64.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -62,6 +68,9 @@ fun PriorityFiltersScreen(
         )
     }
 
+    // Starts empty again on every tab
+    var searchQuery by remember(selectedTab) { mutableStateOf("") }
+
     // Apps State
     val apps by appViewModel.savedImportantApps.collectAsState()
     var editingPromptApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -78,13 +87,20 @@ fun PriorityFiltersScreen(
     var contactBeingEdited by remember { mutableStateOf<ContactEntity?>(null) }
     var contactToRemove by remember { mutableStateOf<ContactEntity?>(null) }
 
+    val shownApps = remember(distinctApps, searchQuery) {
+        distinctApps.filter { it.appName.contains(searchQuery.trim(), ignoreCase = true) }
+    }
+    val shownContacts = remember(contacts, searchQuery) { contacts.filter { contactMatches(it, searchQuery) } }
+    val canSearch = if (selectedTab == FilterTab.APPS) apps.isNotEmpty() else contacts.isNotEmpty()
+
     val pickContact = rememberContactPicker(contactViewModel)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            Box {
+            // Above the search bar
+            Box(Modifier.padding(bottom = if (canSearch) Dimens.SearchBarHeight + Dimens.SpacingSmall else 0.dp)) {
                 FloatingActionButton(
                     onClick = {
                         if (selectedTab == FilterTab.APPS) {
@@ -217,9 +233,13 @@ fun PriorityFiltersScreen(
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 88.dp)
+                                contentPadding = PaddingValues(
+                                    top = Dimens.SpacingNano,
+                                    bottom = dockedSearchBarClearance() + AddButtonClearance
+                                )
                             ) {
-                                items(distinctApps, key = { it.packageName }) { app ->
+                                if (shownApps.isEmpty()) item { NoResults(searchQuery) }
+                                items(shownApps, key = { it.packageName }) { app ->
                                     GoogleAppCard(
                                         appName = app.appName,
                                         packageName = app.packageName,
@@ -292,9 +312,13 @@ fun PriorityFiltersScreen(
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = Dimens.SpacingNano, bottom = 88.dp)
+                                contentPadding = PaddingValues(
+                                    top = Dimens.SpacingNano,
+                                    bottom = dockedSearchBarClearance() + AddButtonClearance
+                                )
                             ) {
-                                items(contacts, key = { it.id }) { contact ->
+                                if (shownContacts.isEmpty()) item { NoResults(searchQuery) }
+                                items(shownContacts, key = { it.id }) { contact ->
                                     GoogleContactCard(
                                         contact = contact,
                                         onClick = { onNavigateToContactDetail(contact.id) },
@@ -310,6 +334,14 @@ fun PriorityFiltersScreen(
                     }
                 }
             }
+        }
+
+        if (canSearch) {
+            DockedSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = if (selectedTab == FilterTab.APPS) "Search your apps" else "Search by name or number"
+            )
         }
 
         TriqxHeader(actions = header)
