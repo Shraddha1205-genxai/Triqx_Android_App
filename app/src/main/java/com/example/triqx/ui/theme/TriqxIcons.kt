@@ -41,6 +41,7 @@ object TriqxIcons {
     val ChevronRight: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_chevron_right)
     val KeyboardArrowDown: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_chevron_down)
     val ArrowDropDown: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_chevron_down)
+    val Menu: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_equal)
     val MoreVert: ImageVector @Composable get() = lucide(LucideR.drawable.lucide_ic_ellipsis_vertical)
 
     // Status

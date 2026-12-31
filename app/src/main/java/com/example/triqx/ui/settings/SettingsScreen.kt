@@ -41,8 +41,12 @@ import kotlinx.coroutines.withContext
 import com.example.triqx.data.local.EmailAccountEntity
 import com.example.triqx.data.local.ThemeMode
 import com.example.triqx.service.email.EmailProvider
+import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
+import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxCard
+import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.profile.EditProfileDialog
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.PixelAvatarColors
@@ -53,6 +57,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateToAboutYou: () -> Unit,
     onNavigateToActivity: () -> Unit,
+    header: HeaderActions,
     onLogout: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -129,37 +134,23 @@ fun SettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-                .statusBarsPadding()
         ) {
-            // Header: Pixel-identical alignment with HomeScreen and PriorityFiltersScreen
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
             // Scrollable Content
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.SpacingStandard)
-                    .padding(top = Dimens.SpacingSmall)
-                    .padding(bottom = Dimens.SpacingExtraLarge),
+                    .padding(top = triqxHeaderClearance(), bottom = Dimens.SpacingExtraLarge),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLarge)
             ) {
+                PageTitle("Settings")
+
                 // Warning banner when the core permission is missing
                 if (!systemStatus.notificationAccess) {
                     StatusBanner(
@@ -376,6 +367,9 @@ fun SettingsScreen(
                 )
             }
         }
+
+        TriqxHeader(actions = header)
+      }
     }
 
     // AI Configuration Dialog (Backend Service)

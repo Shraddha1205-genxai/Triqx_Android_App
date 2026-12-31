@@ -35,8 +35,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
+import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
+import com.example.triqx.ui.components.PageTitle
 import com.example.triqx.ui.components.TriqxEmptyState
+import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.TriqxIcons
 import com.example.triqx.ui.theme.urgencyColors
@@ -71,6 +75,7 @@ private data class PrioritySection(val bucket: DueBucket, val items: List<Obliga
 fun PriorityScreen(
     viewModel: PriorityViewModel,
     onOpenChat: (String) -> Unit,
+    header: HeaderActions,
     modifier: Modifier = Modifier
 ) {
     val active by viewModel.activeObligations.collectAsStateWithLifecycle()
@@ -83,9 +88,6 @@ fun PriorityScreen(
     val now = rememberNow()
 
     val overdueCount = remember(active, now) { active.count { PriorityTime.isOverdue(it.dueTimestamp, now) } }
-    val dueTodayCount = remember(active, now) {
-        active.count { PriorityTime.bucketFor(it.dueTimestamp, now) == DueBucket.Today }
-    }
     val sections = remember(active, now) { groupIntoSections(active, now) }
 
     fun showUndo(message: String, undo: () -> Unit) {
@@ -127,17 +129,14 @@ fun PriorityScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-                .statusBarsPadding()
+                .padding(top = triqxHeaderClearance())
         ) {
-            PriorityHeader(
-                openCount = active.size,
-                overdueCount = overdueCount,
-                dueTodayCount = dueTodayCount
-            )
+            PageTitle("Priority", modifier = Modifier.padding(horizontal = Dimens.SpacingStandard))
 
             M3ExpressivePillTabSwitcher(
                 tabs = PriorityTab.entries,
@@ -166,6 +165,9 @@ fun PriorityScreen(
                 )
             }
         }
+
+        TriqxHeader(actions = header, overdueCount = overdueCount)
+      }
     }
 
     // Look the item up again so the sheet always shows current data (and closes if it is gone).
@@ -232,49 +234,6 @@ internal fun groupShape(index: Int, count: Int): Shape = RoundedCornerShape(
     bottomStart = if (index == count - 1) GroupOuterRadius else GroupInnerRadius,
     bottomEnd = if (index == count - 1) GroupOuterRadius else GroupInnerRadius
 )
-
-// ─── Header ──────────────────────────────────────────────────────────────────
-
-@Composable
-private fun PriorityHeader(openCount: Int, overdueCount: Int, dueTodayCount: Int) {
-    val error = MaterialTheme.colorScheme.error
-    val summary = buildAnnotatedString {
-        if (openCount == 0) {
-            append("Nothing needs your attention")
-            return@buildAnnotatedString
-        }
-        append("$openCount open")
-        if (overdueCount > 0) {
-            append("  ·  ")
-            withStyle(SpanStyle(color = error, fontWeight = FontWeight.SemiBold)) {
-                append("$overdueCount overdue")
-            }
-        }
-        if (dueTodayCount > 0) {
-            append("  ·  ")
-            append("$dueTodayCount due today")
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall)
-    ) {
-        Text(
-            text = "Priority Manager",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(Dimens.SpacingMicro))
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
 // ─── Open tab ────────────────────────────────────────────────────────────────
 

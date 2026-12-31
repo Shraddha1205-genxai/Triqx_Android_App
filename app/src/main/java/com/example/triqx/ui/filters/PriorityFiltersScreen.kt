@@ -30,7 +30,11 @@ import com.example.triqx.ui.apps.AppInfo
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.apps.GoogleAppCard
 import com.example.triqx.ui.components.ConfirmDeleteDialog
+import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
+import com.example.triqx.ui.components.PageTitle
+import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.contacts.AddEditContactDialog
 import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.contacts.GoogleContactCard
@@ -50,7 +54,7 @@ fun PriorityFiltersScreen(
     initialTab: String = "apps",
     onNavigateToAppSelection: () -> Unit,
     onNavigateToContactDetail: (Int) -> Unit,
-    onNavigateBack: (() -> Unit)? = null
+    header: HeaderActions
 ) {
     var selectedTab by remember {
         mutableStateOf(
@@ -111,40 +115,14 @@ fun PriorityFiltersScreen(
             }
         }
     ) { innerPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-                .statusBarsPadding()
+                .padding(top = triqxHeaderClearance())
         ) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (onNavigateBack != null) {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = TriqxIcons.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(Dimens.SpacingSmall))
-                }
-                Text(
-                    text = "Priority Filters",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            PageTitle("Priority Filters", modifier = Modifier.padding(horizontal = Dimens.SpacingStandard))
 
             Spacer(modifier = Modifier.height(Dimens.SpacingSmall))
 
@@ -333,6 +311,9 @@ fun PriorityFiltersScreen(
                 }
             }
         }
+
+        TriqxHeader(actions = header)
+      }
     }
 
     appToRemove?.let { app ->

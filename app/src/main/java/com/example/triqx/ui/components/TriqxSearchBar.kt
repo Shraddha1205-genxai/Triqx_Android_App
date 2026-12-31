@@ -1,7 +1,6 @@
 package com.example.triqx.ui.components
 
 import com.example.triqx.ui.theme.TriqxIcons
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -13,9 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.triqx.ui.theme.Dimens
 
@@ -111,35 +108,6 @@ fun TriqxSearchBar(
             }
 
             trailingContent?.invoke()
-        }
-    }
-}
-
-/**
- * Standard Profile Avatar Badge to be displayed on the right of the SearchBar.
- */
-@Composable
-fun ProfileAvatarBadge(
-    initials: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .clickable { onClick() },
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = initials.ifBlank { "U" },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
         }
     }
 }

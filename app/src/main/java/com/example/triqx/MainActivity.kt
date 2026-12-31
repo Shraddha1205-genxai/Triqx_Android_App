@@ -55,6 +55,7 @@ import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.filters.PriorityFiltersScreen
 import com.example.triqx.ui.home.ChatScreen
 import com.example.triqx.ui.home.HomeScreen
+import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.navigation.TriqxBottomNavigationBar
 import com.example.triqx.ui.notifications.NotificationDetailsScreen
 import com.example.triqx.ui.notifications.NotificationHistoryScreen
@@ -163,6 +164,19 @@ class MainActivity : ComponentActivity() {
                         setOf("home", "priority", "filters", "settings")
                     }
                 }
+                val headerActions = HeaderActions(
+                    initials = userProfile?.initials ?: "U",
+                    onOpenSettings = {
+                        // Same as tapping Settings in the bottom bar, so Back still leads to Home
+                        navController.navigate("settings") {
+                            popUpTo("home") { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onOpenAboutYou = { navController.navigate("about_you") { launchSingleTop = true } },
+                    onOpenActivity = { navController.navigate("activity") { launchSingleTop = true } }
+                )
                 val currentBaseRoute = currentRoute?.substringBefore('?')
                 val showBottomBar = currentBaseRoute in topLevelRoutes
 
@@ -271,8 +285,7 @@ class MainActivity : ComponentActivity() {
                             val notificationViewModel: NotificationViewModel = hiltViewModel()
                             HomeScreen(
                                 viewModel = notificationViewModel,
-                                userInitials = userProfile?.initials ?: "U",
-                                onNavigateToSettings = { navController.navigate("settings") },
+                                header = headerActions,
                                 onConversationClick = { groupKey ->
                                     val encoded = Uri.encode(groupKey)
                                     navController.navigate("chat/$encoded")
@@ -321,6 +334,7 @@ class MainActivity : ComponentActivity() {
                         composable("priority") {
                             val priorityViewModel: PriorityViewModel = hiltViewModel()
                             PriorityScreen(
+                                header = headerActions,
                                 viewModel = priorityViewModel,
                                 onOpenChat = { conversationKey ->
                                     val encoded = Uri.encode(conversationKey)
@@ -362,6 +376,7 @@ class MainActivity : ComponentActivity() {
                             val appViewModel: AppViewModel = hiltViewModel()
                             val contactViewModel: ContactViewModel = hiltViewModel()
                             PriorityFiltersScreen(
+                                header = headerActions,
                                 appViewModel = appViewModel,
                                 contactViewModel = contactViewModel,
                                 initialTab = tab,
@@ -375,6 +390,7 @@ class MainActivity : ComponentActivity() {
                             val appViewModel: AppViewModel = hiltViewModel()
                             val contactViewModel: ContactViewModel = hiltViewModel()
                             PriorityFiltersScreen(
+                                header = headerActions,
                                 appViewModel = appViewModel,
                                 contactViewModel = contactViewModel,
                                 initialTab = "contacts",
@@ -388,6 +404,7 @@ class MainActivity : ComponentActivity() {
                             val appViewModel: AppViewModel = hiltViewModel()
                             val contactViewModel: ContactViewModel = hiltViewModel()
                             PriorityFiltersScreen(
+                                header = headerActions,
                                 appViewModel = appViewModel,
                                 contactViewModel = contactViewModel,
                                 initialTab = "apps",
@@ -420,6 +437,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("settings") {
                             SettingsScreen(
+                                header = headerActions,
                                 viewModel = settingsViewModel,
                                 onNavigateToAboutYou = { navController.navigate("about_you") },
                                 onNavigateToActivity = { navController.navigate("activity") },

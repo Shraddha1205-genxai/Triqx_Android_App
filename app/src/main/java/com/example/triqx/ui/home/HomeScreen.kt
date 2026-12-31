@@ -46,12 +46,13 @@ import com.example.triqx.ui.components.dockedSearchBarClearance
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.triqx.ui.components.AppIcon
-import com.example.triqx.ui.components.ProfileAvatarBadge
+import com.example.triqx.ui.components.HeaderActions
+import com.example.triqx.ui.components.TriqxHeader
+import com.example.triqx.ui.components.triqxHeaderClearance
 import com.example.triqx.ui.components.TriqxSearchBar
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.notifications.Conversation
@@ -115,8 +116,7 @@ fun HomeScreen(
     onNavigateToPriority: () -> Unit,
     onNavigateToContacts: () -> Unit,
     onNavigateToApps: () -> Unit,
-    onNavigateToSettings: () -> Unit = {},
-    userInitials: String = "U"
+    header: HeaderActions
 ) {
     val context = LocalContext.current
     val groups by viewModel.groupedPriorityNotifications.collectAsStateWithLifecycle()
@@ -239,49 +239,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-                .statusBarsPadding()
         ) {
-            // Top App Bar: "Triqx" on Top Left, Account Logo on Top Right
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.SpacingStandard, vertical = Dimens.SpacingSmall),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Triqx",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
-                ) {
-                    if (groups.isNotEmpty()) {
-                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                            IconButton(
-                                onClick = { showClearConfirmDialog = true },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    TriqxIcons.DeleteSweep,
-                                    contentDescription = "Delete all chats",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-                    ProfileAvatarBadge(
-                        initials = userInitials,
-                        onClick = onNavigateToSettings
-                    )
-                }
-            }
-
             val onViewContactStable = remember(onViewContact) { onViewContact }
             val onDeleteConversationAction = remember(viewModel, context) {
                 { group: Conversation ->
@@ -296,11 +254,11 @@ fun HomeScreen(
                 }
             }
 
-            // Everything below the title scrolls together
+            // Everything scrolls together, behind the floating header
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = Dimens.SpacingNano,
+                    top = triqxHeaderClearance(),
                     bottom = dockedSearchBarClearance()
                 )
             ) {
@@ -556,6 +514,11 @@ fun HomeScreen(
                 placeholder = "Search in Triqx"
             )
         }
+
+        TriqxHeader(
+            actions = header,
+            onDeleteAllChats = if (groups.isNotEmpty()) { { showClearConfirmDialog = true } } else null
+        )
       }
     }
 
