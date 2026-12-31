@@ -16,6 +16,7 @@ import com.example.triqx.data.local.UserSessionManager
 import com.example.triqx.data.remote.BackendAiService
 import com.example.triqx.data.remote.ai.BackendPriorityAiService
 import com.example.triqx.data.remote.ai.PriorityAiManager
+import com.example.triqx.data.repository.ActivityLogger
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.service.IncomingMessageProcessor
 import com.example.triqx.service.IncomingNotification
@@ -54,7 +55,7 @@ class IncomingMessageProcessorTest {
             db.appDao(),
             db.contactDao(),
             repository,
-            PriorityAiManager(BackendPriorityAiService(offline, gson, session, repository, context), db.obligationDao()),
+            PriorityAiManager(BackendPriorityAiService(offline, gson, session, repository, context), db.obligationDao(), ActivityLogger(db.activityLogDao())),
             ReplyActionStore(context),
             NotificationMapperRegistry(),
             context

@@ -1,8 +1,10 @@
 package com.example.triqx
 
+import com.example.triqx.data.local.ActivityType
 import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.ObligationUrgency
+import com.example.triqx.data.remote.ai.activityFor
 import com.example.triqx.data.remote.ai.knownItems
 import com.example.triqx.data.remote.ai.obligationChanges
 import com.example.triqx.data.remote.dto.ExtractObligationsResponse
@@ -52,6 +54,15 @@ class ObligationChangesTest {
         val changed = apply(listOf(item(1, "Pay rent")), ObligationDto("Pay rent", action = "done", itemId = 1)).single()
 
         assertEquals(item(1, "Pay rent", "Done", now), changed)
+    }
+
+    @Test
+    fun activityIsOnlyListedForRealChanges() {
+        val old = item(1, "Pay rent")
+        assertEquals(ActivityType.TaskAdded, activityFor(null, old))
+        assertEquals(ActivityType.TaskUpdated, activityFor(old, old.copy(dueTimestamp = 90)))
+        assertEquals(ActivityType.TaskClosedByTriqx, activityFor(old, old.copy(status = "Done", completedAt = now)))
+        assertEquals(null, activityFor(old, old.copy()))
     }
 
     @Test

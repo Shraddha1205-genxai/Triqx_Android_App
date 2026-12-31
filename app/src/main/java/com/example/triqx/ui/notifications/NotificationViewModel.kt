@@ -13,6 +13,7 @@ import com.example.triqx.data.local.ConversationDao
 import com.example.triqx.data.local.ConversationEntity
 import com.example.triqx.data.local.NotificationDao
 import com.example.triqx.data.local.NotificationEntity
+import com.example.triqx.data.repository.ActivityLogger
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.data.repository.OutgoingReplyRecorder
 import com.example.triqx.service.TriqxNotificationListenerService
@@ -65,6 +66,7 @@ class NotificationViewModel @Inject constructor(
     private val appDao: AppDao,
     private val openAiRepository: OpenAiRepository,
     private val outgoingReplyRecorder: OutgoingReplyRecorder,
+    private val activityLogger: ActivityLogger,
     val emailAccountStore: com.example.triqx.data.local.EmailAccountStore,
     val emailReplyDispatcher: com.example.triqx.service.EmailReplyDispatcher,
     @param:ApplicationContext private val context: Context
@@ -300,6 +302,7 @@ class NotificationViewModel @Inject constructor(
                 recordOutgoingReply(
                     packageName = conversation.packageName,
                     replyText = replyText,
+                    sent = true,
                     notificationKey = conversation.latestNotificationKey,
                     contact = conversation.contact,
                     senderIdentifier = cleanEmail,
@@ -335,14 +338,16 @@ class NotificationViewModel @Inject constructor(
         ) == true
 
         if (success) {
-            recordOutgoingReply(packageName ?: "com.triqx", replyMessage, key, contact, senderIdentifier, groupKey = targetKey)
+            recordOutgoingReply(packageName ?: "com.triqx", replyMessage, sent = true, key, contact, senderIdentifier, groupKey = targetKey)
         }
         return success
     }
 
+    /** [sent] is false when the reply was only copied for the user to paste. */
     fun recordOutgoingReply(
         packageName: String,
         replyText: String,
+        sent: Boolean,
         notificationKey: String,
         contact: ContactEntity? = null,
         senderIdentifier: String? = null,
@@ -354,6 +359,7 @@ class NotificationViewModel @Inject constructor(
                 conversationKey = groupKey,
                 packageName = packageName,
                 replyText = replyText,
+                sent = sent,
                 notificationKey = notificationKey,
                 contact = contact,
                 senderIdentifier = senderIdentifier,
@@ -392,6 +398,7 @@ class NotificationViewModel @Inject constructor(
             notificationDao.deleteByPackageAndTitle(group.packageName, group.title)
             // Delete conversation from conversations table
             conversationDao.deleteByKey(group.groupKey)
+            activityLogger.write { deleteReplies(group.groupKey) }
             openAiRepository.clearRepliesForGroup(group.groupKey)
         }
     }
@@ -406,6 +413,7 @@ class NotificationViewModel @Inject constructor(
             notificationDao.deleteByPackageAndTitle(group.packageName, group.title)
             // Clear only the messages in the conversation entity
             conversationDao.clearMessages(group.groupKey)
+            activityLogger.write { deleteReplies(group.groupKey) }
             openAiRepository.clearRepliesForGroup(group.groupKey)
         }
     }
@@ -416,6 +424,7 @@ class NotificationViewModel @Inject constructor(
             val allNotificationKeys = currentGroups.map { it.latestNotificationKey }.filter { it.isNotBlank() }
             TriqxNotificationListenerService.instance?.dismissNotifications(allNotificationKeys)
             conversationDao.clearAll()
+            activityLogger.write { deleteAllReplies() }
         }
     }
 
@@ -424,6 +433,7 @@ class NotificationViewModel @Inject constructor(
             TriqxNotificationListenerService.instance?.dismissAllActiveNotifications()
             notificationDao.clearAll()
             conversationDao.clearAll()
+            activityLogger.write { deleteAllReplies() }
         }
     }
 

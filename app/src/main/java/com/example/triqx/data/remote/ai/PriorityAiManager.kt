@@ -1,12 +1,15 @@
 package com.example.triqx.data.remote.ai
 
 import android.util.Log
+import com.example.triqx.data.local.ActivityLogEntity
+import com.example.triqx.data.local.ActivityType
 import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ObligationDao
 import com.example.triqx.data.local.ObligationEntity
 import com.example.triqx.data.local.isOpen
 import com.example.triqx.data.remote.dto.KnownItemDto
 import com.example.triqx.data.remote.dto.ObligationDto
+import com.example.triqx.data.repository.ActivityLogger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -90,6 +93,14 @@ internal fun obligationChanges(
     return changes
 }
 
+/** What to show in the activity list for a saved item, or null when it is still the same as [before]. */
+internal fun activityFor(before: ObligationEntity?, saved: ObligationEntity): ActivityType? = when {
+    before == null -> ActivityType.TaskAdded
+    saved.status == "Done" -> ActivityType.TaskClosedByTriqx
+    saved != before -> ActivityType.TaskUpdated
+    else -> null
+}
+
 private val NOT_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{M}\\p{N}]")
 
 /** Ignores case, spaces and punctuation: "Pay ₹5,000 rent" is the same as "pay 5000 rent." */
@@ -100,7 +111,8 @@ private fun sameTitle(a: String, b: String): Boolean =
 @Singleton
 class PriorityAiManager @Inject constructor(
     private val backendPriorityAiService: BackendPriorityAiService,
-    private val obligationDao: ObligationDao
+    private val obligationDao: ObligationDao,
+    private val activityLogger: ActivityLogger
 ) {
 
     companion object {
@@ -127,9 +139,25 @@ class PriorityAiManager @Inject constructor(
 
             // Messages are newest first, and a check always starts with an incoming one
             val source = messages.firstOrNull { !it.isFromYou }
-            obligationDao.applyChanges(conversationKey) { existing ->
+            var before = emptyList<ObligationEntity>()
+            val saved = obligationDao.applyChanges(conversationKey) { existing ->
+                before = existing
                 obligationChanges(conversationKey, conversationTitle, existing, proposals, System.currentTimeMillis(), source)
                     .also { Log.i(TAG, "'$conversationKey': ${proposals.size} proposed, ${it.size} applied") }
+            }
+            activityLogger.write {
+                for (item in saved) {
+                    val type = activityFor(before.find { it.id == item.id }, item) ?: continue
+                    insert(
+                        ActivityLogEntity(
+                            type = type,
+                            title = item.title,
+                            obligationId = item.id,
+                            conversationKey = conversationKey,
+                            timestamp = System.currentTimeMillis()
+                        )
+                    )
+                }
             }
         }
     }

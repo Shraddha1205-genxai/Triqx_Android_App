@@ -633,6 +633,7 @@ fun ChatScreen(
                     onClick = {
                         showNotConnectedDialog = false
                         clipboardManager.setText(AnnotatedString(pendingUnconnectedReplyText))
+                        conversation?.let { recordCopiedReply(viewModel, it, pendingUnconnectedReplyText) }
                         val cleanEmail = EmailUtils.cleanEmail(conversation?.senderIdentifier)?.removePrefix("mailto:")?.trim()
                         val titleStr = conversation?.contact?.displayName ?: conversation?.messages?.firstOrNull()?.senderName ?: conversation?.packageName
                         val subject = if (titleStr?.startsWith("Re:", ignoreCase = true) == true) titleStr else "Re: $titleStr"
@@ -722,15 +723,7 @@ private fun sendReply(
     if (success) {
         Toast.makeText(context, "Sent: $replyText", Toast.LENGTH_SHORT).show()
     } else {
-        viewModel.recordOutgoingReply(
-            packageName = conversation.packageName,
-            replyText = replyText,
-            notificationKey = conversation.latestNotificationKey,
-            contact = conversation.contact,
-            senderIdentifier = EmailUtils.cleanEmail(conversation.senderIdentifier) ?: conversation.senderIdentifier,
-            receiverIdentifier = EmailUtils.cleanEmail(conversation.receiverIdentifier) ?: conversation.receiverIdentifier,
-            groupKey = conversation.groupKey
-        )
+        recordCopiedReply(viewModel, conversation, replyText)
 
         clipboardManager.setText(AnnotatedString(replyText))
         val launchIntent = context.packageManager.getLaunchIntentForPackage(conversation.packageName)
@@ -741,6 +734,19 @@ private fun sendReply(
             Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
         }
     }
+}
+
+private fun recordCopiedReply(viewModel: NotificationViewModel, conversation: Conversation, replyText: String) {
+    viewModel.recordOutgoingReply(
+        packageName = conversation.packageName,
+        replyText = replyText,
+        sent = false,
+        notificationKey = conversation.latestNotificationKey,
+        contact = conversation.contact,
+        senderIdentifier = EmailUtils.cleanEmail(conversation.senderIdentifier) ?: conversation.senderIdentifier,
+        receiverIdentifier = EmailUtils.cleanEmail(conversation.receiverIdentifier) ?: conversation.receiverIdentifier,
+        groupKey = conversation.groupKey
+    )
 }
 
 /** A row in the conversation list: either a date separator or a message. */
@@ -1230,7 +1236,7 @@ fun GoogleMessageBubble(
                 }
 
                 Text(
-                    text = formattedTime,
+                    text = if (message.copiedOnly) "Copied, not sent by Triqx  ·  $formattedTime" else formattedTime,
                     style = MaterialTheme.typography.labelSmall,
                     color = subTextColor,
                     modifier = Modifier

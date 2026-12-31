@@ -2,9 +2,12 @@ package com.example.triqx.ui.priority
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.triqx.data.local.ActivityLogEntity
+import com.example.triqx.data.local.ActivityType
 import com.example.triqx.data.local.ConversationDao
 import com.example.triqx.data.local.ObligationDao
 import com.example.triqx.data.local.ObligationEntity
+import com.example.triqx.data.repository.ActivityLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PriorityViewModel @Inject constructor(
     private val obligationDao: ObligationDao,
-    private val conversationDao: ConversationDao
+    private val conversationDao: ConversationDao,
+    private val activityLogger: ActivityLogger
 ) : ViewModel() {
 
     val activeObligations: StateFlow<List<ObligationEntity>> = obligationDao
@@ -45,15 +49,26 @@ class PriorityViewModel @Inject constructor(
     suspend fun chatTitle(conversationKey: String): String? =
         conversationDao.findConversationByKey(conversationKey)?.title
 
-    fun markDone(id: Long) {
-        viewModelScope.launch {
-            obligationDao.updateStatus(id, "Done", System.currentTimeMillis())
-        }
-    }
+    fun markDone(id: Long) = close(id, "Done", ActivityType.TaskDone)
 
-    fun dismiss(id: Long) {
+    fun dismiss(id: Long) = close(id, "Dismissed", ActivityType.TaskDismissed)
+
+    private fun close(id: Long, status: String, type: ActivityType) {
         viewModelScope.launch {
-            obligationDao.updateStatus(id, "Dismissed", System.currentTimeMillis())
+            val now = System.currentTimeMillis()
+            obligationDao.updateStatus(id, status, now)
+            val item = obligationDao.getById(id) ?: return@launch
+            activityLogger.write {
+                insert(
+                    ActivityLogEntity(
+                        type = type,
+                        title = item.title,
+                        obligationId = id,
+                        conversationKey = item.conversationKey,
+                        timestamp = now
+                    )
+                )
+            }
         }
     }
 
@@ -61,6 +76,7 @@ class PriorityViewModel @Inject constructor(
     fun restore(id: Long) {
         viewModelScope.launch {
             obligationDao.updateStatus(id, "Pending", null)
+            activityLogger.write { deleteUserClosing(id) }
         }
     }
 
@@ -80,6 +96,7 @@ class PriorityViewModel @Inject constructor(
     fun delete(id: Long) {
         viewModelScope.launch {
             obligationDao.updateStatus(id, "Deleted", System.currentTimeMillis())
+            activityLogger.write { deleteByObligationId(id) }
         }
     }
 

@@ -26,11 +26,13 @@ interface ObligationDao {
     @Query("SELECT * FROM obligations WHERE conversationKey = :key")
     suspend fun getByConversationKey(key: String): List<ObligationEntity>
 
-    /** Reads and saves in one transaction, so an item the user closes meanwhile is not reopened. */
+    /**
+     * Reads and saves in one transaction, so an item the user closes meanwhile is not reopened.
+     * Returns the saved items with their ids.
+     */
     @Transaction
-    suspend fun applyChanges(key: String, changes: (List<ObligationEntity>) -> List<ObligationEntity>) {
-        changes(getByConversationKey(key)).forEach { insert(it) }
-    }
+    suspend fun applyChanges(key: String, changes: (List<ObligationEntity>) -> List<ObligationEntity>): List<ObligationEntity> =
+        changes(getByConversationKey(key)).map { it.copy(id = insert(it)) }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(obligation: ObligationEntity): Long

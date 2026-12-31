@@ -21,12 +21,12 @@ interface ActivityLogDao {
     @Query("DELETE FROM activity_log WHERE obligationId = :obligationId")
     suspend fun deleteByObligationId(obligationId: Long)
 
-    @Query("DELETE FROM activity_log WHERE conversationKey IN (:keys) AND type IN ('ReplySent', 'ReplyCopied')")
-    suspend fun deleteReplies(keys: List<String>)
+    @Query("DELETE FROM activity_log WHERE conversationKey = :conversationKey AND type IN ('ReplySent', 'ReplyCopied')")
+    suspend fun deleteReplies(conversationKey: String)
+
+    @Query("DELETE FROM activity_log WHERE type IN ('ReplySent', 'ReplyCopied')")
+    suspend fun deleteAllReplies()
 
     @Query("DELETE FROM activity_log WHERE timestamp < :time")
     suspend fun deleteOlderThan(time: Long)
-
-    @Query("DELETE FROM activity_log")
-    suspend fun clearAll()
 }

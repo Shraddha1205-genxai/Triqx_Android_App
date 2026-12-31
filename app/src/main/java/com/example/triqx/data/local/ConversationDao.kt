@@ -13,6 +13,9 @@ interface ConversationDao {
     @Query("SELECT * FROM conversations ORDER BY latestTimestamp DESC")
     fun getAllConversations(): Flow<List<ConversationEntity>>
 
+    @Query("SELECT conversationKey FROM conversations")
+    fun getConversationKeys(): Flow<List<String>>
+
     @Query("SELECT * FROM conversations WHERE conversationKey = :key LIMIT 1")
     fun getConversationByKey(key: String): Flow<ConversationEntity?>
 

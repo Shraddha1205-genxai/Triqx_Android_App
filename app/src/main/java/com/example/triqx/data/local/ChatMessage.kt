@@ -10,5 +10,6 @@ data class ChatMessage(
     val timestamp: Long,                  // Time received/sent in milliseconds
     val isFromYou: Boolean = senderName.equals("You", ignoreCase = true),
     val mediaUri: String? = null,         // Image / Sticker URI if available
-    val mediaType: String? = null         // MIME type e.g. "image/jpeg", "image/webp"
+    val mediaType: String? = null,        // MIME type e.g. "image/jpeg", "image/webp"
+    val copiedOnly: Boolean = false       // Your reply was only copied for you to paste, Triqx did not send it
 )

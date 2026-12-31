@@ -147,6 +147,7 @@ class TriqxReplyReceiver : BroadcastReceiver() {
                     conversationKey = groupKey,
                     packageName = packageName,
                     replyText = replyText,
+                    sent = sent,
                     notificationKey = notificationKey,
                     contact = contactId?.let { contactDao.getContactById(it).first() },
                     senderIdentifier = senderIdentifier,

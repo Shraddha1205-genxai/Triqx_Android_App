@@ -52,6 +52,7 @@ import com.example.triqx.ui.theme.PixelAvatarColors
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateToAboutYou: () -> Unit,
+    onNavigateToActivity: () -> Unit,
     onLogout: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -275,6 +276,17 @@ fun SettingsScreen(
                         title = "What Triqx knows about you",
                         subtitle = "Used to make replies sound like you",
                         onClick = onNavigateToAboutYou,
+                        trailing = { Chevron() }
+                    )
+                }
+
+                // Activity
+                SettingsGroup(title = "Activity") {
+                    SettingsRow(
+                        icon = TriqxIcons.History,
+                        title = "Recent activity",
+                        subtitle = "Tasks and replies from the last 30 days",
+                        onClick = onNavigateToActivity,
                         trailing = { Chevron() }
                     )
                 }
@@ -516,9 +528,9 @@ private fun SettingsGroup(
     }
 }
 
-/** The one row layout used everywhere on this screen: icon tile, title, subtitle, trailing control. */
+/** The one row layout used on this screen and in the activity list: icon tile, title, subtitle, trailing control. */
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,
@@ -592,7 +604,7 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun Chevron() {
+internal fun Chevron() {
     Icon(
         imageVector = TriqxIcons.ChevronRight,
         contentDescription = null,
