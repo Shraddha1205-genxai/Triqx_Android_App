@@ -14,6 +14,7 @@ import com.example.triqx.data.local.ConversationEntity
 import com.example.triqx.data.local.NotificationDao
 import com.example.triqx.data.local.NotificationEntity
 import com.example.triqx.data.repository.OpenAiRepository
+import com.example.triqx.data.repository.OutgoingReplyRecorder
 import com.example.triqx.service.TriqxNotificationListenerService
 import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.utils.EmailUtils
@@ -61,6 +62,7 @@ class NotificationViewModel @Inject constructor(
     private val contactDao: ContactDao,
     private val appDao: AppDao,
     private val openAiRepository: OpenAiRepository,
+    private val outgoingReplyRecorder: OutgoingReplyRecorder,
     val emailAccountStore: com.example.triqx.data.local.EmailAccountStore,
     val emailReplyDispatcher: com.example.triqx.service.EmailReplyDispatcher,
     @param:ApplicationContext private val context: Context
@@ -337,64 +339,19 @@ class NotificationViewModel @Inject constructor(
         contact: ContactEntity? = null,
         senderIdentifier: String? = null,
         receiverIdentifier: String? = null,
-        groupKey: String? = null
+        groupKey: String
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val existing = notificationDao.getLatestMatching(packageName, "You", replyText)
-            if (existing != null && (System.currentTimeMillis() - existing.timestamp < 15_000L)) return@launch
-
-            val timestamp = System.currentTimeMillis()
-
-            notificationDao.insertNotification(
-                NotificationEntity(
-                    packageName = packageName,
-                    title = "You",
-                    text = replyText,
-                    senderEmail = senderIdentifier ?: contact?.primaryPhone ?: contact?.primaryEmail,
-                    contactLookupUri = contact?.lookupKey?.let { "content://com.android.contacts/lookup/$it" },
-                    rawJson = """{"type":"outgoing_reply","text":"$replyText","contactId":${contact?.id},"senderIdentifier":"${senderIdentifier ?: ""}","receiverIdentifier":"${receiverIdentifier ?: ""}"}""",
-                    notificationKey = notificationKey,
-                    timestamp = timestamp
-                )
+            outgoingReplyRecorder.record(
+                conversationKey = groupKey,
+                packageName = packageName,
+                replyText = replyText,
+                notificationKey = notificationKey,
+                contact = contact,
+                senderIdentifier = senderIdentifier,
+                receiverIdentifier = receiverIdentifier,
+                fallbackTitle = contact?.displayName
             )
-
-            if (groupKey != null) {
-                val current = conversationDao.findConversationByKey(groupKey)
-                val parentSubject = current?.messages?.firstOrNull { !it.subText.isNullOrBlank() }?.subText
-                val outgoingSubText = if (EmailProvider.isEmailPackage(packageName) && !parentSubject.isNullOrBlank()) {
-                    if (parentSubject.startsWith("Re:", ignoreCase = true)) parentSubject else "Re: $parentSubject"
-                } else null
-
-                val chatMessage = ChatMessage(
-                    senderName = "You",
-                    subText = outgoingSubText,
-                    bodyText = replyText,
-                    timestamp = timestamp,
-                    isFromYou = true
-                )
-                val updatedMessages = ((current?.messages ?: emptyList()) + chatMessage)
-                    .sortedByDescending { it.timestamp }
-
-                // Preserve existing conversation title (never overwrite with "You")
-                val cleanTitle = current?.title ?: (contact?.displayName ?: packageName)
-
-                val entityToSave = ConversationEntity(
-                    conversationKey = groupKey,
-                    packageName = packageName,
-                    contactId = contact?.id ?: current?.contactId,
-                    title = cleanTitle,
-                    senderIdentifier = EmailUtils.cleanEmail(senderIdentifier) ?: current?.senderIdentifier,
-                    receiverIdentifier = EmailUtils.cleanEmail(receiverIdentifier) ?: current?.receiverIdentifier,
-                    messages = updatedMessages,
-                    latestTimestamp = timestamp,
-                    latestNotificationKey = notificationKey,
-                    customPrompt = current?.customPrompt,
-                    replyCount = current?.replyCount
-                )
-                conversationDao.upsertPreservingAiSettings(entityToSave)
-
-                Log.i("TriqxReply", "===> [CONVERSATION TABLE OUTGOING] key='$groupKey', title='$cleanTitle', replyText='$replyText', totalMsgs=${updatedMessages.size}")
-            }
         }
     }
 

@@ -8,12 +8,9 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.core.app.RemoteInput
-import com.example.triqx.data.local.ChatMessage
 import com.example.triqx.data.local.ContactDao
 import com.example.triqx.data.local.ConversationDao
-import com.example.triqx.data.local.ConversationEntity
-import com.example.triqx.data.local.NotificationDao
-import com.example.triqx.data.local.NotificationEntity
+import com.example.triqx.data.repository.OutgoingReplyRecorder
 import com.example.triqx.service.TriqxAssistantNotificationManager
 import com.example.triqx.service.TriqxNotificationListenerService
 import com.example.triqx.service.email.EmailProvider
@@ -56,9 +53,9 @@ class TriqxReplyReceiver : BroadcastReceiver() {
         const val KEY_TEXT_REPLY = "key_custom_reply"
     }
 
-    @Inject lateinit var notificationDao: NotificationDao
     @Inject lateinit var conversationDao: ConversationDao
     @Inject lateinit var contactDao: ContactDao
+    @Inject lateinit var outgoingReplyRecorder: OutgoingReplyRecorder
     @Inject lateinit var emailReplyDispatcher: com.example.triqx.service.EmailReplyDispatcher
     @Inject lateinit var emailAccountStore: com.example.triqx.data.local.EmailAccountStore
     @Inject lateinit var userSessionManager: com.example.triqx.data.local.UserSessionManager
@@ -146,7 +143,16 @@ class TriqxReplyReceiver : BroadcastReceiver() {
                 }
 
                 // 3. Record outgoing reply in Room database
-                saveOutgoingReply(groupKey, packageName, replyText, notificationKey, contactId, senderIdentifier, receiverIdentifier, contactOrTitle)
+                outgoingReplyRecorder.record(
+                    conversationKey = groupKey,
+                    packageName = packageName,
+                    replyText = replyText,
+                    notificationKey = notificationKey,
+                    contact = contactId?.let { contactDao.getContactById(it).first() },
+                    senderIdentifier = senderIdentifier,
+                    receiverIdentifier = receiverIdentifier,
+                    fallbackTitle = contactOrTitle.takeIf { !it.equals("You", ignoreCase = true) }
+                )
 
             } catch (e: Exception) {
                 Log.e(TAG, "Error sending reply: ${e.message}", e)
@@ -231,74 +237,5 @@ class TriqxReplyReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.e(TAG, "Clipboard fallback failed: ${e.message}")
         }
-    }
-
-    // =============================
-    // Database
-    // =============================
-
-    private suspend fun saveOutgoingReply(
-        conversationKey: String,
-        packageName: String,
-        replyText: String,
-        notificationKey: String,
-        contactId: Int?,
-        senderIdentifier: String?,
-        receiverIdentifier: String?,
-        contactOrTitle: String
-    ) {
-        val contact = contactId?.let { contactDao.getContactById(it).first() }
-        val timestamp = System.currentTimeMillis()
-
-        // 1. Notification Entity
-        val rawJson = """{"type":"outgoing_reply","text":"$replyText","contactId":${contact?.id},"senderIdentifier":"${senderIdentifier ?: ""}","receiverIdentifier":"${receiverIdentifier ?: ""}"}"""
-        notificationDao.insertNotification(
-            NotificationEntity(
-                packageName = packageName,
-                title = "You",
-                text = replyText,
-                senderEmail = senderIdentifier ?: contact?.primaryPhone ?: contact?.primaryEmail,
-                contactLookupUri = contact?.lookupKey?.let { "content://com.android.contacts/lookup/$it" },
-                rawJson = rawJson,
-                notificationKey = notificationKey,
-                timestamp = timestamp
-            )
-        )
-
-        // 2. Conversation Entity
-        val current = conversationDao.findConversationByKey(conversationKey)
-        val parentSubject = current?.messages?.firstOrNull { !it.subText.isNullOrBlank() }?.subText
-        val outgoingSubText = if (EmailProvider.isEmailPackage(packageName) && !parentSubject.isNullOrBlank()) {
-            if (parentSubject.startsWith("Re:", ignoreCase = true)) parentSubject else "Re: $parentSubject"
-        } else null
-
-        val chatMessage = ChatMessage(
-            senderName = "You",
-            subText = outgoingSubText,
-            bodyText = replyText,
-            timestamp = timestamp,
-            isFromYou = true
-        )
-        val updatedMessages = ((current?.messages ?: emptyList()) + chatMessage)
-            .sortedByDescending { it.timestamp }
-
-        val cleanTitle = current?.title ?: contactOrTitle.takeIf { !it.equals("You", ignoreCase = true) } ?: packageName
-
-        val entityToSave = ConversationEntity(
-            conversationKey = conversationKey,
-            packageName = packageName,
-            contactId = contactId ?: current?.contactId,
-            title = cleanTitle,
-            senderIdentifier = EmailUtils.cleanEmail(senderIdentifier) ?: current?.senderIdentifier,
-            receiverIdentifier = EmailUtils.cleanEmail(receiverIdentifier) ?: current?.receiverIdentifier,
-            messages = updatedMessages,
-            latestTimestamp = timestamp,
-            latestNotificationKey = notificationKey,
-            customPrompt = current?.customPrompt,
-            replyCount = current?.replyCount
-        )
-        conversationDao.upsertPreservingAiSettings(entityToSave)
-
-        Log.i(TAG, "===> [CONVERSATION TABLE OUTGOING] key='$conversationKey', title='$cleanTitle', replyText='$replyText', totalMsgs=${updatedMessages.size}")
     }
 }
