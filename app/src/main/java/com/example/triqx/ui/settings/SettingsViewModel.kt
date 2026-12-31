@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.triqx.data.local.EmailAccountEntity
 import com.example.triqx.data.local.EmailAccountStore
+import com.example.triqx.data.local.ThemeMode
+import com.example.triqx.data.local.ThemeStore
 import com.example.triqx.data.repository.OpenAiRepository
 import com.example.triqx.service.email.EmailProvider
 import com.example.triqx.service.email.EmailService
@@ -30,6 +32,7 @@ class SettingsViewModel @Inject constructor(
     private val gmailEmailService: GmailEmailService,
     private val outlookEmailService: OutlookEmailService,
     private val authRepository: AuthRepository,
+    private val themeStore: ThemeStore,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -52,6 +55,8 @@ class SettingsViewModel @Inject constructor(
         .map { list -> list.filter { it.emailProvider == EmailProvider.OUTLOOK } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val themeMode: StateFlow<ThemeMode> = themeStore.mode
+
     private val _authStatus = MutableStateFlow<String?>(null)
     val authStatus: StateFlow<String?> = _authStatus.asStateFlow()
 
@@ -66,6 +71,8 @@ class SettingsViewModel @Inject constructor(
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) = themeStore.setMode(mode)
 
     fun setShowDebugMenu(enabled: Boolean) {
         prefs.edit().putBoolean("show_debug_menu", enabled).apply()

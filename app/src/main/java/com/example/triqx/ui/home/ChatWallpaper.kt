@@ -3,7 +3,7 @@ package com.example.triqx.ui.home
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
@@ -34,8 +35,10 @@ private val DarkChatColors = ChatColors(
     incoming = Color(0xFF262626)
 )
 
+/** Follows the app's theme, which can differ from the phone's. */
 @Composable
-fun chatColors(): ChatColors = if (isSystemInDarkTheme()) DarkChatColors else LightChatColors
+fun chatColors(): ChatColors =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkChatColors else LightChatColors
 
 /** One icon of the pattern: its position inside the repeating tile (in dp) and its tilt. */
 private class Doodle(@param:DrawableRes val icon: Int, val x: Int, val y: Int, val angle: Float)

@@ -17,6 +17,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.example.triqx.data.local.ThemeMode
+import com.example.triqx.data.local.ThemeStore
 import com.example.triqx.data.local.UserSessionManager
 import com.example.triqx.ui.auth.LoginScreen
 import com.example.triqx.ui.auth.LoginViewModel
@@ -71,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var gmailOAuthManager: com.example.triqx.auth.GmailOAuthManager
     @Inject lateinit var userSessionManager: UserSessionManager
+    @Inject lateinit var themeStore: ThemeStore
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -101,7 +105,13 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            TriqxTheme {
+            val themeMode by themeStore.mode.collectAsState()
+            val darkTheme = when (themeMode) {
+                ThemeMode.Automatic -> isSystemInDarkTheme()
+                ThemeMode.Light -> false
+                ThemeMode.Dark -> true
+            }
+            TriqxTheme(darkTheme = darkTheme) {
                 val navController = rememberNavController()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route

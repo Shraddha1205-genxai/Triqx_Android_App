@@ -39,7 +39,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.example.triqx.data.local.EmailAccountEntity
+import com.example.triqx.data.local.ThemeMode
 import com.example.triqx.service.email.EmailProvider
+import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.components.TriqxCard
 import com.example.triqx.ui.profile.EditProfileDialog
 import com.example.triqx.ui.theme.Dimens
@@ -61,6 +63,7 @@ fun SettingsScreen(
     val defaultReplyCount by viewModel.defaultReplyCount.collectAsState()
     val isTesting by viewModel.isTesting.collectAsState()
     val testResult by viewModel.testResult.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     val showDebugMenu by viewModel.showDebugMenu.collectAsState()
     val gmailAccounts by viewModel.gmailAccounts.collectAsState()
     val outlookAccounts by viewModel.outlookAccounts.collectAsState()
@@ -300,6 +303,17 @@ fun SettingsScreen(
                         text = status,
                         isError = isError,
                         onDismiss = { viewModel.clearAuthStatus() }
+                    )
+                }
+
+                // Appearance
+                SettingsGroup(title = "Appearance", description = "Automatic follows your phone.") {
+                    M3ExpressivePillTabSwitcher(
+                        tabs = ThemeMode.entries,
+                        selectedTab = themeMode,
+                        onTabSelected = { viewModel.setThemeMode(it) },
+                        tabLabel = { it.name },
+                        modifier = Modifier.padding(horizontal = Dimens.SpacingMedium, vertical = Dimens.SpacingSmall)
                     )
                 }
 
