@@ -40,7 +40,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import com.example.triqx.ui.components.ConfirmDeleteDialog
+import com.example.triqx.ui.components.ConfirmSheet
 import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.dockedSearchBarClearance
 import androidx.compose.ui.text.font.FontStyle
@@ -524,7 +524,7 @@ fun HomeScreen(
 
     // Clear Confirmation Dialog
     if (showClearConfirmDialog) {
-        ConfirmDeleteDialog(
+        ConfirmSheet(
             title = "Delete all chats?",
             text = "This deletes every chat saved in Triqx and dismisses their notifications. Your messages in WhatsApp, Gmail and other apps are not affected.",
             confirmText = "Delete all",

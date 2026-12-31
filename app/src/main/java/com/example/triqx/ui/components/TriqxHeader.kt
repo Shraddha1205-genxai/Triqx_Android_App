@@ -162,10 +162,15 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HeaderButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+internal fun HeaderButton(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    size: Dp = SideButtonSize
+) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(SideButtonSize),
+        modifier = Modifier.size(size),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

@@ -182,43 +182,6 @@ fun TriqxEmptyState(
     }
 }
 
-/** Asks before a delete that can't be undone. */
-@Composable
-fun ConfirmDeleteDialog(
-    title: String,
-    text: String,
-    confirmText: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = Dimens.DialogShape,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = { Text(text) },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm()
-                    onDismiss()
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Text(confirmText)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
 /**
  * Top bar matching Google M3 Expressive style:
  * [Back Arrow]  ─── [ Pill Indicators ] ───
@@ -318,9 +281,10 @@ fun M3ExpressiveButton(
             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         ),
+        contentPadding = PaddingValues(horizontal = Dimens.SpacingMedium, vertical = Dimens.SpacingSmall),
         modifier = modifier
             .fillMaxWidth()
-            .height(Dimens.ButtonHeight)
+            .heightIn(min = Dimens.ButtonHeight)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -332,7 +296,8 @@ fun M3ExpressiveButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -355,7 +320,11 @@ fun M3ExpressiveTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     enabled: Boolean = true,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant
 ) {
     OutlinedTextField(
         value = value,
@@ -373,18 +342,20 @@ fun M3ExpressiveTextField(
         supportingText = supportingText,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         enabled = enabled,
         readOnly = readOnly,
         shape = Dimens.InputShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+            disabledContainerColor = containerColor.copy(alpha = 0.6f),
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedBorderColor = borderColor,
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            errorContainerColor = containerColor,
             errorBorderColor = MaterialTheme.colorScheme.error,
             errorTextColor = MaterialTheme.colorScheme.onSurface
         ),

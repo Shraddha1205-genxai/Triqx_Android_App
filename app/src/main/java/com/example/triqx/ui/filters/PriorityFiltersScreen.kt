@@ -29,7 +29,7 @@ import com.example.triqx.data.local.ContactEntity
 import com.example.triqx.ui.apps.AppInfo
 import com.example.triqx.ui.apps.AppViewModel
 import com.example.triqx.ui.apps.GoogleAppCard
-import com.example.triqx.ui.components.ConfirmDeleteDialog
+import com.example.triqx.ui.components.ConfirmSheet
 import com.example.triqx.ui.components.DockedSearchBar
 import com.example.triqx.ui.components.HeaderActions
 import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
@@ -349,7 +349,7 @@ fun PriorityFiltersScreen(
     }
 
     appToRemove?.let { app ->
-        ConfirmDeleteDialog(
+        ConfirmSheet(
             title = "Remove ${app.appName}?",
             text = "Its reply style and AI instructions will be deleted too.",
             confirmText = "Remove",
@@ -359,7 +359,7 @@ fun PriorityFiltersScreen(
     }
 
     contactToRemove?.let { contact ->
-        ConfirmDeleteDialog(
+        ConfirmSheet(
             title = "Remove ${contact.displayName}?",
             text = "They will no longer be a priority contact. Your phone's address book is not changed.",
             confirmText = "Remove",
