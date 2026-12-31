@@ -43,6 +43,7 @@ import androidx.navigation.navDeepLink
 import com.example.triqx.data.local.ThemeMode
 import com.example.triqx.data.local.ThemeStore
 import com.example.triqx.data.local.UserSessionManager
+import com.example.triqx.ui.auth.FirstStartScreen
 import com.example.triqx.ui.auth.LoginScreen
 import com.example.triqx.ui.auth.LoginViewModel
 import com.example.triqx.ui.auth.ProfileSetupScreen
@@ -121,10 +122,12 @@ class MainActivity : ComponentActivity() {
                 val isLoggedIn by userSessionManager.isLoggedIn.collectAsState()
                 val userProfile by userSessionManager.userProfile.collectAsState()
 
-                val initialDestination = remember(isLoggedIn, userProfile?.isFirstLogin) {
+                // Not keyed on isFirstLogin: a new start page resets the navigation, which would skip the
+                // first-start steps as soon as the profile is saved.
+                val initialDestination = remember(isLoggedIn) {
                     when {
                         !isLoggedIn -> "login"
-                        userProfile?.isFirstLogin != false -> "profile_setup"
+                        userSessionManager.userProfile.value?.isFirstLogin != false -> "profile_setup"
                         else -> "home"
                     }
                 }
@@ -140,7 +143,7 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(pendingConversationKey, isLoggedIn, currentRoute) {
                     val key = pendingConversationKey
-                    if (key != null && isLoggedIn && currentRoute != null && currentRoute != "login" && currentRoute != "profile_setup") {
+                    if (key != null && isLoggedIn && currentRoute != null && currentRoute !in setOf("login", "profile_setup", "first_start")) {
                         val encoded = Uri.encode(key)
                         navController.navigate("chat/$encoded") {
                             popUpTo("home") { saveState = false }
@@ -246,8 +249,19 @@ class MainActivity : ComponentActivity() {
                             ProfileSetupScreen(
                                 viewModel = profileViewModel,
                                 onSetupComplete = {
-                                    navController.navigate("home") {
+                                    navController.navigate("first_start") {
                                         popUpTo("profile_setup") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("first_start") {
+                            FirstStartScreen(
+                                appViewModel = hiltViewModel(),
+                                contactViewModel = hiltViewModel(),
+                                onFinish = {
+                                    navController.navigate("home") {
+                                        popUpTo("first_start") { inclusive = true }
                                     }
                                 }
                             )

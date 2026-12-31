@@ -1,13 +1,7 @@
 package com.example.triqx.ui.filters
 
 import com.example.triqx.ui.theme.TriqxIcons
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.triqx.data.local.ContactEntity
@@ -41,7 +34,7 @@ import com.example.triqx.ui.components.M3ExpressivePillTabSwitcher
 import com.example.triqx.ui.contacts.AddEditContactDialog
 import com.example.triqx.ui.contacts.ContactViewModel
 import com.example.triqx.ui.contacts.GoogleContactCard
-import com.example.triqx.ui.contacts.fetchContactDetails
+import com.example.triqx.ui.contacts.rememberContactPicker
 import com.example.triqx.ui.theme.Dimens
 
 enum class FilterTab(val title: String) {
@@ -59,7 +52,6 @@ fun PriorityFiltersScreen(
     onNavigateToContactDetail: (Int) -> Unit,
     onNavigateBack: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
     var selectedTab by remember {
         mutableStateOf(
             if (initialTab.equals("contacts", ignoreCase = true)) FilterTab.CONTACTS else FilterTab.APPS
@@ -82,31 +74,7 @@ fun PriorityFiltersScreen(
     var contactBeingEdited by remember { mutableStateOf<ContactEntity?>(null) }
     var contactToRemove by remember { mutableStateOf<ContactEntity?>(null) }
 
-    val contactPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickContact()
-    ) { uri: Uri? ->
-        uri?.let {
-            val contactData = fetchContactDetails(context, it)
-            contactData?.let { (name, phoneList, emailList, key) ->
-                contactViewModel.addContact(
-                    displayName = name,
-                    officialName = null,
-                    phoneNumbers = phoneList,
-                    emails = emailList,
-                    about = null,
-                    lookupKey = key
-                )
-            }
-        }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            contactPickerLauncher.launch(null)
-        }
-    }
+    val pickContact = rememberContactPicker(contactViewModel)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -595,17 +563,7 @@ fun PriorityFiltersScreen(
                         .fillMaxWidth()
                         .clickable {
                             showAddChoiceSheet = false
-                            when {
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.READ_CONTACTS
-                                ) == PackageManager.PERMISSION_GRANTED -> {
-                                    contactPickerLauncher.launch(null)
-                                }
-                                else -> {
-                                    permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-                                }
-                            }
+                            pickContact()
                         }
                 ) {
                     Row(

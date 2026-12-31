@@ -1,9 +1,13 @@
 package com.example.triqx.ui.contacts
 
 import com.example.triqx.ui.theme.TriqxIcons
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -14,8 +18,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.example.triqx.data.local.ContactEntity
 import com.example.triqx.ui.theme.Dimens
 import com.example.triqx.ui.theme.PixelAvatarColors
@@ -125,6 +131,30 @@ fun GoogleContactCard(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
             thickness = 0.5.dp
         )
+    }
+}
+
+/**
+ * Returns an action that lets the user pick someone from the phone's contacts and adds them.
+ * Asks for the contacts permission first when needed; nothing happens if it is refused.
+ */
+@Composable
+fun rememberContactPicker(viewModel: ContactViewModel): () -> Unit {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        uri?.let { fetchContactDetails(context, it) }?.let { (name, phoneList, emailList, key) ->
+            viewModel.addContact(displayName = name, phoneNumbers = phoneList, emails = emailList, lookupKey = key)
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) picker.launch(null)
+    }
+    return {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            picker.launch(null)
+        } else {
+            permission.launch(Manifest.permission.READ_CONTACTS)
+        }
     }
 }
 

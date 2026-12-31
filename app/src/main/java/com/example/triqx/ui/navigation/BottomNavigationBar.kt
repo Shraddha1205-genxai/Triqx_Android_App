@@ -30,7 +30,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.triqx.ui.components.FilledLucideIcon
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 
 /** Height of the bar itself, above the system navigation inset. Screens use it to float content above the bar. */
@@ -54,7 +53,8 @@ fun TriqxBottomNavigationBar(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val currentBaseRoute = currentRoute?.substringBefore('?')
-    val startRoute = navController.graph.findStartDestination().route ?: "home"
+    // Not the graph's start: after a first sign-in that is still the profile page
+    val startRoute = "home"
     val items = remember(showDebug) { BottomNavItem.getItems(showDebug) }
 
     Column(
@@ -80,7 +80,7 @@ fun TriqxBottomNavigationBar(
                     onClick = {
                         if (currentBaseRoute != item.route) {
                             navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
+                                popUpTo(startRoute) {
                                     saveState = (item.route != startRoute)
                                 }
                                 launchSingleTop = true

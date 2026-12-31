@@ -373,10 +373,11 @@ fun AppSelectionScreen(
 }
 
 @Composable
-private fun AppSelectionRow(
+internal fun AppSelectionRow(
     app: AppInfo,
     isSelected: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    showPackageName: Boolean = true
 ) {
     Column(
         modifier = Modifier
@@ -415,11 +416,13 @@ private fun AppSelectionRow(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = app.packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (showPackageName) {
+                    Text(
+                        text = app.packageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Checkbox(
@@ -435,7 +438,7 @@ private fun AppSelectionRow(
     }
 }
 
-private fun isMessagingPackage(packageName: String): Boolean {
+internal fun isMessagingPackage(packageName: String): Boolean {
     val pkg = packageName.lowercase()
     return pkg.contains("whatsapp") ||
            pkg.contains("telegram") ||

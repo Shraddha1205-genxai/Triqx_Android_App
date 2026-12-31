@@ -226,7 +226,7 @@ private fun groupIntoSections(items: List<ObligationEntity>, now: Long): List<Pr
         .sortedBy { it.bucket.ordinal }
 
 /** Rounded only on the outside of a group, so stacked rows read as one block. */
-private fun groupShape(index: Int, count: Int): Shape = RoundedCornerShape(
+internal fun groupShape(index: Int, count: Int): Shape = RoundedCornerShape(
     topStart = if (index == 0) GroupOuterRadius else GroupInnerRadius,
     topEnd = if (index == 0) GroupOuterRadius else GroupInnerRadius,
     bottomStart = if (index == count - 1) GroupOuterRadius else GroupInnerRadius,

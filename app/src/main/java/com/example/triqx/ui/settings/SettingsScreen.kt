@@ -469,7 +469,7 @@ private fun rememberSystemStatus(): SystemStatus {
 }
 
 /** Opens Triqx's own notification-access toggle, falling back to the full list. */
-private fun openNotificationAccessSettings(context: Context) {
+internal fun openNotificationAccessSettings(context: Context) {
     val component = ComponentName(context, TriqxNotificationListenerService::class.java)
     val direct = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
         .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
